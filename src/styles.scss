@@ -1,12 +1,16 @@
 @import "tailwindcss";
 
-html,
-body {
-    height: 100%;
+html {
+    min-height: 100%;
+    color-scheme: dark;
+    background: #18181f linear-gradient(#2b2338, #18181f 480px) no-repeat;
+    --mat-expansion-container-background-color: #2c2c36;
+    --mat-dialog-container-color: #2c2c36;
 }
 
 body {
     margin: 0;
+    color: #fafafa;
     font-family: Roboto, "Helvetica Neue", sans-serif;
 }
 
@@ -52,8 +56,3 @@ body {
     background-color: #bdb10b !important;
 }
 
-.modal {
-    .mat-mdc-dialog-surface.mdc-dialog__surface {
-        background-color: lightgray !important;
-    }
-}

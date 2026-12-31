@@ -8,7 +8,7 @@ import { CommonModule } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { MatTooltip } from '@angular/material/tooltip';
 import { MatButtonModule } from '@angular/material/button';
-import { DieIconComponent } from './die-icon.component';
+import { DiceIconComponent } from './dice-icon.component';
 import type { DiceScene } from './dice-scene';
 
 // The die gives each result a stable identity for the template to track
@@ -56,7 +56,7 @@ const DICE_GROUPS = [
       MatBadge,
       MatTooltip,
       MatButtonModule,
-      DieIconComponent
+      DiceIconComponent
     ]
 })
 export class DiceRollComponent implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy {

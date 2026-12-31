@@ -9,6 +9,7 @@
         "characteristics": "Caractéristiques"
     },
     "language": {
+        "choose": "Choisir la langue",
         "en": "English",
         "fr": "Français"
     },
@@ -24,7 +25,11 @@
         },
         "add_new_skill": "Ajouter une nouvelle compétence",
         "roll": "Lancer les dés",
-        "show_characteristics": "Montrer les caractéristiques",
+        "new_skill": "Nouvelle compétence",
+        "clear": "Effacer",
+        "remove_level": "Baisser le niveau",
+        "add_level": "Monter le niveau",
+        "delete": "Supprimer cette compétence",
         "import": "Importer",
         "export": "Exporter"
     },

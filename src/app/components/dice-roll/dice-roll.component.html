@@ -57,7 +57,7 @@
               [matBadge]="getDiceNumberById(d.id)" [matBadgeHidden]="getDiceNumberById(d.id) < 1"
               [matTooltip]="'dice_roll.add.' + d.color | translate" [attr.aria-label]="'dice_roll.add.' + d.color | translate"
               [disabled]="rolling" (click)="addDice(d)">
-              <app-die-icon class="block size-full" [die]="d" />
+              <app-dice-icon class="block size-full" [die]="d" />
             </button>
           }
         </div>

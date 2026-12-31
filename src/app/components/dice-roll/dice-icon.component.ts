@@ -63,7 +63,7 @@ const SOLIDS: Record<number, ISolid> = {
 };
 
 @Component({
-  selector: 'app-die-icon',
+  selector: 'app-dice-icon',
   template: `
     <svg viewBox="0 0 100 100" class="block w-full h-full" aria-hidden="true">
       @for (facet of solid().facets; track $index) {
@@ -83,7 +83,7 @@ const SOLIDS: Record<number, ISolid> = {
   `,
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class DieIconComponent {
+export class DiceIconComponent {
   readonly die = input.required<IDice>();
   readonly solid = computed(() => SOLIDS[this.die().faces.length] ?? SOLIDS[6]);
   readonly colors = computed(() => getDiceColors(this.die().color));

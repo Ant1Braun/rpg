@@ -6,6 +6,8 @@ import { ELanguage } from './enums';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatMenuModule } from '@angular/material/menu';
 import { SkillBuilderComponent } from './components/skill-builder/skill-builder.component';
+import { DiceIconComponent } from './components/dice-roll/dice-icon.component';
+import { YellowDice } from './components/dice-roll/constants';
 import {MatButtonModule} from '@angular/material/button';
 
 @Component({
@@ -18,11 +20,13 @@ import {MatButtonModule} from '@angular/material/button';
       MatMenuModule,
       MatIconModule,
       SkillBuilderComponent,
-      MatButtonModule
+      MatButtonModule,
+      DiceIconComponent
     ]
 })
 export class App implements OnInit {
   ELanguage = ELanguage;
+  readonly logoDice = YellowDice;
 
   constructor(
     public translate: TranslateService,
