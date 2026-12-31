@@ -20,7 +20,6 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatButtonModule } from '@angular/material/button';
 
-
 @Component({
     selector: 'app-skill-builder',
     templateUrl: './skill-builder.component.html',
@@ -43,10 +42,10 @@ import { MatButtonModule } from '@angular/material/button';
 export class SkillBuilderComponent implements OnInit, OnDestroy {
   characteristicList?: ICharacteristic[];
   form?: FormGroup;
-  @HostListener('window:beforeunload', ['event'])
-  do(event: any) {
+  @HostListener('window:beforeunload', ['$event'])
+  do(event: BeforeUnloadEvent) {
     if (this.unsaved) {
-      event.returnValue = '';
+      event.preventDefault();
     }
   }
   readonly defaultSkillLevel = 0;

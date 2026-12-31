@@ -1,98 +1,108 @@
-<form *ngIf="form" [formGroup]="form" class="p-2 max-w-lg m-auto">
+@if (form) {
+  <form [formGroup]="form" class="p-2 max-w-lg m-auto">
     <div class="flex justify-between items-center">
-        <h2 class="text-zinc-50 mb-0!">{{ 'title.skill-builder' | translate }}</h2>
-        <mat-slide-toggle *ngIf="autoPexCtrl" [formControl]="autoPexCtrl" color="primary">
-            {{ 'skill_builder.label.auto_pex' | translate }}
+      <h2 class="text-zinc-50 mb-0!">{{ 'title.skill-builder' | translate }}</h2>
+      @if (autoPexCtrl) {
+        <mat-slide-toggle [formControl]="autoPexCtrl" color="primary">
+          {{ 'skill_builder.label.auto_pex' | translate }}
         </mat-slide-toggle>
+      }
     </div>
     <mat-accordion>
-        <mat-expansion-panel>
-            <mat-expansion-panel-header>
-                <mat-panel-title>
-                    {{ 'skill_builder.label.file' | translate }}
-                    <ng-container *ngIf="fileNameCtrl?.value as fileName">{{ fileName }}</ng-container>
-                </mat-panel-title>
-            </mat-expansion-panel-header>
-            <div class="flex justify-between items-center">
-                <mat-form-field appearance="fill">
-                    <mat-label>{{ 'skill_builder.label.file_name' | translate }}</mat-label>
-                    <input matInput type="text" [formControl]="fileNameCtrl">
-                </mat-form-field>
-                <input hidden (change)="onFileSelected($event)" #fileInput required type="file" id="file"
-                    accept=".csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel">
-                <button class="mb-3" mat-raised-button (click)="fileInput.click()">
-                    {{ 'skill_builder.import' | translate }}
-                </button>
-                <button class="mb-3" mat-raised-button (click)="onExportClicked()">{{ 'skill_builder.export' | translate }}</button>
-            </div>
-        </mat-expansion-panel>
+      <mat-expansion-panel>
+        <mat-expansion-panel-header>
+          <mat-panel-title>
+            {{ 'skill_builder.label.file' | translate }}
+            @if (fileNameCtrl.value; as fileName) {
+              {{ fileName }}
+            }
+          </mat-panel-title>
+        </mat-expansion-panel-header>
+        <div class="flex justify-between items-center">
+          <mat-form-field appearance="fill">
+            <mat-label>{{ 'skill_builder.label.file_name' | translate }}</mat-label>
+            <input matInput type="text" [formControl]="fileNameCtrl">
+          </mat-form-field>
+          <input hidden (change)="onFileSelected($event)" #fileInput required type="file" id="file"
+            accept=".csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel">
+          <button class="mb-3" mat-raised-button (click)="fileInput.click()">
+            {{ 'skill_builder.import' | translate }}
+          </button>
+          <button class="mb-3" mat-raised-button (click)="onExportClicked()">{{ 'skill_builder.export' | translate }}</button>
+        </div>
+      </mat-expansion-panel>
     </mat-accordion>
-
-    <div class="flex py-2" [ngClass]="{ 'mt-4': first }"
-        *ngFor="let skillGroup of skillGroups; let i = index; let first = first" [formGroup]="skillGroup">
+    @for (skillGroup of skillGroups; track i; let i = $index; let first = $first) {
+      <div class="flex py-2" [ngClass]="{ 'mt-4': first }"
+        [formGroup]="skillGroup">
         <mat-accordion class="w-90/100">
-            <mat-expansion-panel hideToggle *ngIf="getSkillNameCtrl(skillGroup) as nameCtrl">
-                <mat-expansion-panel-header>
-                    <mat-panel-title>
-                        <div class="flex w-full justify-between">
-                            <span>{{ nameCtrl.value }}</span>
-                            <span>{{ getSkillLevelCtrl(skillGroup).value }}</span>
-                        </div>
-                    </mat-panel-title>
-                </mat-expansion-panel-header>
-                <mat-form-field class="w-full">
-                    <mat-label>{{ 'skill_builder.label.name' | translate }}</mat-label>
-                    <input class="w-full" matInput type="text" [formControl]="getSkillNameCtrl(skillGroup)">
-                    <button matSuffix mat-icon-button aria-label="Clear" (click)="nameCtrl.setValue('')">
-                        <mat-icon>close</mat-icon>
+          @if (getSkillNameCtrl(skillGroup); as nameCtrl) {
+            <mat-expansion-panel hideToggle>
+              <mat-expansion-panel-header>
+                <mat-panel-title>
+                  <div class="flex w-full justify-between">
+                    <span>{{ nameCtrl.value }}</span>
+                    <span>{{ getSkillLevelCtrl(skillGroup).value }}</span>
+                  </div>
+                </mat-panel-title>
+              </mat-expansion-panel-header>
+              <mat-form-field class="w-full">
+                <mat-label>{{ 'skill_builder.label.name' | translate }}</mat-label>
+                <input class="w-full" matInput type="text" [formControl]="getSkillNameCtrl(skillGroup)">
+                <button matSuffix mat-icon-button aria-label="Clear" (click)="nameCtrl.setValue('')">
+                  <mat-icon>close</mat-icon>
+                </button>
+              </mat-form-field>
+              <div class="flex justify-between">
+                <mat-form-field class="w-32" appearance="fill">
+                  <mat-label>{{ 'skill_builder.label.level' | translate }}</mat-label>
+                  <input matInput type="number" step="1" [formControlName]="'level'" [max]="maxSkillLevel"
+                    [min]="minSkillLevel">
+                  </mat-form-field>
+                  <div class="pb-[22px] flex items-center">
+                    <button mat-mini-fab color="primary" aria-label="Remove level"
+                      (click)="onChangeLevelClicked(getSkillLevelCtrl(skillGroup), -1)">
+                      <mat-icon>remove_circle</mat-icon>
                     </button>
-                </mat-form-field>
-                <div class="flex justify-between">
-                    <mat-form-field class="w-32" appearance="fill">
-                        <mat-label>{{ 'skill_builder.label.level' | translate }}</mat-label>
-                        <input matInput type="number" step="1" [formControlName]="'level'" [max]="maxSkillLevel"
-                            [min]="minSkillLevel">
-                    </mat-form-field>
-                    <div class="pb-[22px] flex items-center">
-                        <button mat-mini-fab color="primary" aria-label="Remove level"
-                            (click)="onChangeLevelClicked(getSkillLevelCtrl(skillGroup), -1)">
-                            <mat-icon>remove_circle</mat-icon>
-                        </button>
-                    </div>
-                    <div class="pb-[22px] flex items-center">
-                        <button mat-mini-fab color="accent" aria-label="Add level"
-                            (click)="onChangeLevelClicked(getSkillLevelCtrl(skillGroup), 1)">
-                            <mat-icon>add_circle</mat-icon>
-                        </button>
-                    </div>
+                  </div>
+                  <div class="pb-[22px] flex items-center">
+                    <button mat-mini-fab color="accent" aria-label="Add level"
+                      (click)="onChangeLevelClicked(getSkillLevelCtrl(skillGroup), 1)">
+                      <mat-icon>add_circle</mat-icon>
+                    </button>
+                  </div>
                 </div>
                 <div class="flex justify-between">
-                    <mat-form-field>
-                        <mat-label>{{ 'skill_builder.label.characteristic' | translate }}</mat-label>
-                        <mat-select [formControlName]="'characteristic'">
-                            <mat-option *ngFor="let characteristic of characteristics" [value]="characteristic">
-                                {{ characteristic }}
-                            </mat-option>
-                        </mat-select>
-                    </mat-form-field>
-                    <button mat-mini-fab color="warn" aria-label="Remove level" (click)="onDeleteClicked(i)">
-                        <mat-icon>delete</mat-icon>
-                    </button>
+                  <mat-form-field>
+                    <mat-label>{{ 'skill_builder.label.characteristic' | translate }}</mat-label>
+                    <mat-select [formControlName]="'characteristic'">
+                      @for (characteristic of characteristics; track i; let i = $index) {
+                        <mat-option [value]="characteristic">
+                          {{ characteristic }}
+                        </mat-option>
+                      }
+                    </mat-select>
+                  </mat-form-field>
+                  <button mat-mini-fab color="warn" aria-label="Remove level" (click)="onDeleteClicked(i)">
+                    <mat-icon>delete</mat-icon>
+                  </button>
                 </div>
-            </mat-expansion-panel>
-        </mat-accordion>
-        <button mat-mini-fab class="ml-2 mb-1 bg-zinc-700!" aria-label="Roll dices"
+              </mat-expansion-panel>
+            }
+          </mat-accordion>
+          <button mat-mini-fab class="ml-2 mb-1 bg-zinc-700!" aria-label="Roll dices"
             (click)="onRollDicesClicked(skillGroup)">
             <img class="pt-1 w-[26px]" src="assets/icons/dice.png" />
-        </button>
-    </div>
-
-    <div class="flex justify-between">
+          </button>
+        </div>
+      }
+      <div class="flex justify-between">
         <button matButton="filled" color="primary" (click)="onShowCharacteristicsClicked()">
-            {{ 'skill_builder.show_characteristics' | translate }}
+          {{ 'skill_builder.show_characteristics' | translate }}
         </button>
         <button matButton="filled" color="primary" (click)="onAddNewSkillClicked()">
-            {{ 'skill_builder.add_new_skill' | translate }}
+          {{ 'skill_builder.add_new_skill' | translate }}
         </button>
-    </div>
-</form>
+      </div>
+    </form>
+  }
