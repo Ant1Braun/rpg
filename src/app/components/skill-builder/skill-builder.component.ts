@@ -6,7 +6,7 @@ import { read, utils, writeFile } from 'xlsx';
 import { ICharacteristic, IDice, ISkill } from '../../interfaces';
 import { DiceRollComponent } from '../dice-roll/dice-roll.component';
 import { defaultSkills } from './constants';
-import { ECharacteristic, EControlName } from 'src/app/enums';
+import { ECharacteristic, EControlName } from '../../enums';
 import { GreenDice, YellowDice } from '../dice-roll/constants';
 import { CharacteristicBuilderComponent } from '../characteristic-builder/characteristic-builder.component';
 import { uniqBy } from 'lodash';
@@ -19,7 +19,6 @@ import { MatSelect, MatSelectModule } from '@angular/material/select';
 import { MatInputModule } from '@angular/material/input';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatButtonModule } from '@angular/material/button';
-
 
 @Component({
     selector: 'app-skill-builder',
@@ -43,10 +42,10 @@ import { MatButtonModule } from '@angular/material/button';
 export class SkillBuilderComponent implements OnInit, OnDestroy {
   characteristicList?: ICharacteristic[];
   form?: FormGroup;
-  @HostListener('window:beforeunload', ['event'])
-  do(event: any) {
+  @HostListener('window:beforeunload', ['$event'])
+  do(event: BeforeUnloadEvent) {
     if (this.unsaved) {
-      event.returnValue = '';
+      event.preventDefault();
     }
   }
   readonly defaultSkillLevel = 0;
