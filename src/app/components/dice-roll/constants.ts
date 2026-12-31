@@ -167,6 +167,8 @@ export const OrangeDice: IDice = {
     }, {
         symbols: [EDiceSymbol.negative]
     }, {
+        symbols: [EDiceSymbol.negative]
+    }, {
         symbols: [EDiceSymbol.negative, EDiceSymbol.negative]
     }, {
         symbols: [EDiceSymbol.positive]

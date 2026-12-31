@@ -1,9 +1,8 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Inject, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Inject, OnDestroy, OnInit } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { flatten } from 'lodash';
-import { EDiceColor, EDiceSymbol, ERollState } from '../../enums';
+import { EDiceColor, EDiceSymbol } from '../../enums';
 import { IDice, IFace } from '../../interfaces';
-import { trigger, state, style, transition, animate, sequence, group, animateChild, query } from '@angular/animations';
 import { WhiteDice, RedDice, PurpleDice, BlueDice, GreenDice, YellowDice, OrangeDice } from './constants';
 import { MatBadge } from '@angular/material/badge';
 import { CommonModule } from '@angular/common';
@@ -11,6 +10,13 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { MatTooltip } from '@angular/material/tooltip';
 import { MatButtonModule } from '@angular/material/button';
 
+// The die gives each result a stable identity for the template to track
+type RolledFace = IFace & { die: IDice };
+
+const ROLL_DURATION = 1230;
+const STOP_CHECK_INTERVAL = 40;
+const MAX_STAGGER_DELAY = 80;
+const MAX_TOTAL_STAGGER = 600;
 
 const defaultDices: IDice[] = [
   WhiteDice,
@@ -25,33 +31,7 @@ const defaultDices: IDice[] = [
 @Component({
     selector: 'app-dice-roll',
     templateUrl: './dice-roll.component.html',
-    animations: [
-        trigger('bounceDice', [
-            state('default', style({ transform: 'translateY(0)' })),
-            state('rolling', style({ transform: 'translateY(360deg)' })),
-            transition('default <=> rolling', [
-                group([
-                    sequence([
-                        style({ transform: 'translateY(0)' }),
-                        animate('400ms cubic-bezier(0,0,0,1)', style({ transform: 'translateY(-70px)' })),
-                        animate('300ms cubic-bezier(1,0,1,1)', style({ transform: 'translateY(0)' })),
-                        animate('200ms cubic-bezier(0,0,0,1)', style({ transform: 'translateY(-35px)' })),
-                        animate('150ms cubic-bezier(1,0,1,1)', style({ transform: 'translateY(0)' })),
-                        animate('100ms cubic-bezier(0,0,0,1)', style({ transform: 'translateY(-12px)' })),
-                        animate('80ms cubic-bezier(1,0,1,1)', style({ transform: 'translateY(0)' }))
-                    ]),
-                    query('@rotateDice', animateChild()),
-                ])
-            ])
-        ]),
-        trigger('rotateDice', [
-            state('default', style({ transform: 'rotate(0)' })),
-            state('rolling', style({ transform: 'rotate(360deg)' })),
-            transition('default <=> rolling', [
-                animate('1230ms ease-in-out')
-            ])
-        ])
-    ],
+    styleUrl: './dice-roll.component.scss',
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
       CommonModule,
@@ -61,8 +41,8 @@ const defaultDices: IDice[] = [
       MatButtonModule
     ]
 })
-export class DiceRollComponent implements OnInit {
-  results: IFace[] = [];
+export class DiceRollComponent implements OnInit, OnDestroy {
+  results: RolledFace[] = [];
   dices: IDice[] = [];
   defaultDices = defaultDices.sort((a, b) => a.order - b.order);
   rollCount = 0;
@@ -70,10 +50,12 @@ export class DiceRollComponent implements OnInit {
   successLength = 0;
   criticalLength = 0;
   positiveLength = 0;
-  rollState = ERollState.default;
-  roll = false;
+  rolling = false;
+  staggerDelay = 0;
   readonly EDiceSymbol = EDiceSymbol;
   readonly EDiceColor = EDiceColor;
+  private stoppedDice = 0;
+  private rollInterval?: ReturnType<typeof setInterval>;
 
   constructor(
     @Inject(MAT_DIALOG_DATA) private data: { dices: IDice[] },
@@ -85,12 +67,11 @@ export class DiceRollComponent implements OnInit {
 
   ngOnInit() {
     this.setDefaultDices();
-    this.results = flatten(this.dices.map(d => {
-      return {
-        symbols: [],
-        color: d.color
-      };
-    }));
+    this.results = this.dices.map(d => this.getBlankFace(d));
+  }
+
+  ngOnDestroy() {
+    clearInterval(this.rollInterval);
   }
 
   getColorClass(color?: EDiceColor): { [key in EDiceColor]?: boolean } | undefined {
@@ -104,18 +85,51 @@ export class DiceRollComponent implements OnInit {
     return this.dices.filter(e => e.id === id).length;
   }
 
+  isDieRolling(index: number): boolean {
+    return this.rolling && index >= this.stoppedDice;
+  }
+
   rollDices(): void {
-    this.rollState = ERollState.rolling;
+    if (this.rolling || !this.dices.length) {
+      return;
+    }
     this.advantageLength = 0;
     this.successLength = 0;
     this.criticalLength = 0;
+    this.positiveLength = 0;
     this.rollCount++;
-    setTimeout(() => {
-      this.results = this.getRandomFaces(this.dices.sort((a, b) => a.order < b.order ? -1 : 0));
-      this.rollState = ERollState.default;
+
+    this.dices.sort((a, b) => a.order - b.order);
+    const finalFaces = this.getRandomFaces(this.dices);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      this.results = finalFaces;
       this.computeDelta();
-      this.cdr.detectChanges();
-    }, 1230);
+      return;
+    }
+
+    this.rolling = true;
+    this.stoppedDice = 0;
+    this.staggerDelay = Math.min(MAX_STAGGER_DELAY, MAX_TOTAL_STAGGER / finalFaces.length);
+    // Dice stay blank while they roll: changing faces would flicker
+    const blankFaces = this.dices.map(d => this.getBlankFace(d));
+    this.results = blankFaces;
+    const start = performance.now();
+    this.rollInterval = setInterval(() => {
+      // Dice stop one after the other, each when its own CSS animation ends
+      const elapsed = performance.now() - start - ROLL_DURATION;
+      const stoppedDice = elapsed < 0 ? 0 : Math.min(finalFaces.length, Math.floor(elapsed / this.staggerDelay) + 1);
+      if (stoppedDice === this.stoppedDice) {
+        return;
+      }
+      this.stoppedDice = stoppedDice;
+      this.results = blankFaces.map((face, i) => i < stoppedDice ? finalFaces[i] : face);
+      if (this.stoppedDice === finalFaces.length) {
+        clearInterval(this.rollInterval);
+        this.rolling = false;
+        this.computeDelta();
+      }
+      this.cdr.markForCheck();
+    }, STOP_CHECK_INTERVAL);
   }
 
   computeDelta(): void {
@@ -129,26 +143,39 @@ export class DiceRollComponent implements OnInit {
       - flatten(this.results?.map(r => r.symbols)).filter((s: EDiceSymbol) => s === EDiceSymbol.negative)?.length;
   }
 
-  private getRandomFaces(dices: IDice[]): IFace[] {
+  private getBlankFace(die: IDice): RolledFace {
+    return { symbols: [], color: die.color, die };
+  }
+
+  private getRandomFaces(dices: IDice[]): RolledFace[] {
     return dices.map(dice => {
       const face = dice.faces[Math.floor(Math.random() * dice.faces.length)];
       return {
         ...face,
-        color: dice.color
+        color: dice.color,
+        die: dice
       };
     });
   }
 
   addDice(d: IDice): void {
-    this.dices.push(d);
-    this.results.push({
-      symbols: [],
-      color: d.color
-    });
+    const die = { ...d };
+    this.dices.push(die);
+    this.results.push(this.getBlankFace(die));
+  }
+
+  removeDice(index: number): void {
+    if (this.rolling) {
+      return;
+    }
+    this.dices.splice(index, 1);
+    this.results = this.results.filter((_, i) => i !== index);
+    this.computeDelta();
   }
 
   private setDefaultDices(): void {
-    this.dices = [...this.data.dices];
+    // The same die constant can be passed several times: copy it so each die is unique
+    this.dices = this.data.dices.map(d => ({ ...d }));
   }
 
   closeDialog(): void {
