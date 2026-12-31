@@ -165,6 +165,9 @@ export class DiceRollComponent implements OnInit, AfterViewInit, AfterViewChecke
     if (this.rolling || !this.dices.length || this.mode === 'loading') {
       return;
     }
+    // Dice added since the last frame are not in the scene yet
+    this.cdr.detectChanges();
+    this.syncScene();
     this.totals = [];
     this.rollCount++;
 
