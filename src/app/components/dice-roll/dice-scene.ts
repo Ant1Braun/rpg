@@ -5,7 +5,7 @@ import {
 import { EDiceColor, EDiceSymbol } from '../../enums';
 import { IDice } from '../../interfaces';
 import { getDiceColors } from './dice-colors';
-import { createDieShape, IDieFace, IDieShape } from './dice-geometry';
+import { createDiceShape, IDiceFace, IDiceShape } from './dice-geometry';
 
 const TEXTURE_SIZE = 256;
 const TURNS = 2;
@@ -15,9 +15,9 @@ const BOUNCES = [
     { start: 0.85, end: 1, height: 8 }
 ];
 
-/** Slight angle, so that a stopped die still looks like a solid */
+/** Slight angle, so that a stopped dice still looks like a solid */
 const TILT = new Quaternion().setFromEuler(new Euler(0.2, -0.2, 0));
-/** Angle of a die that has not been rolled yet */
+/** Angle of a dice that has not been rolled yet */
 const UNROLLED = new Quaternion().setFromEuler(new Euler(0.6, 0.75, 0.2));
 
 interface IRoll {
@@ -29,15 +29,15 @@ interface IRoll {
     axis: Vector3;
 }
 
-interface IDieItem {
+interface IDiceItem {
     mesh: Mesh;
     shadow: Mesh<PlaneGeometry, MeshBasicMaterial>;
     home: Vector3;
     roll?: IRoll;
 }
 
-interface IDieModel {
-    shape: IDieShape;
+interface IDiceModel {
+    shape: IDiceShape;
     materials: MeshStandardMaterial[];
 }
 
@@ -45,8 +45,8 @@ interface IDieModel {
 export class DiceScene {
     private readonly scene = new Scene();
     private readonly camera = new OrthographicCamera(0, 1, 0, -1, 1, 1000);
-    private readonly models = new Map<string, IDieModel>();
-    private readonly items = new Map<IDice, IDieItem>();
+    private readonly models = new Map<string, IDiceModel>();
+    private readonly items = new Map<IDice, IDiceItem>();
     private readonly shadowGeometry = new PlaneGeometry(92, 92);
     private readonly shadowTexture = createShadowTexture();
     private frame = 0;
@@ -80,7 +80,7 @@ export class DiceScene {
     }
 
     /** Adds, removes and moves the dice to match the page */
-    sync(dice: { die: IDice, element: HTMLElement }[]): void {
+    sync(dices: { dice: IDice, element: HTMLElement }[]): void {
         const { clientWidth, clientHeight, offsetLeft, offsetTop } = this.canvas;
         if (clientWidth !== this.width || clientHeight !== this.height) {
             this.width = clientWidth;
@@ -91,18 +91,18 @@ export class DiceScene {
             this.camera.updateProjectionMatrix();
         }
 
-        const present = new Set(dice.map(({ die }) => die));
-        this.items.forEach((item, die) => {
-            if (!present.has(die)) {
+        const present = new Set(dices.map(({ dice }) => dice));
+        this.items.forEach((item, dice) => {
+            if (!present.has(dice)) {
                 this.scene.remove(item.mesh, item.shadow);
                 item.shadow.material.dispose();
-                this.items.delete(die);
+                this.items.delete(dice);
             }
         });
-        dice.forEach(({ die, element }) => {
-            let item = this.items.get(die);
+        dices.forEach(({ dice, element }) => {
+            let item = this.items.get(dice);
             const isNew = !item;
-            item ??= this.addDie(die);
+            item ??= this.addDice(dice);
             item.home.set(
                 element.offsetLeft + element.offsetWidth / 2 - offsetLeft,
                 offsetTop - element.offsetTop - element.offsetHeight / 2,
@@ -115,10 +115,10 @@ export class DiceScene {
         this.requestFrame();
     }
 
-    roll(faces: { die: IDice, faceIndex: number }[], staggerDelay: number, duration: number): void {
+    roll(faces: { dice: IDice, faceIndex: number }[], staggerDelay: number, duration: number): void {
         const now = performance.now();
-        faces.forEach(({ die, faceIndex }, i) => {
-            const item = this.items.get(die);
+        faces.forEach(({ dice, faceIndex }, i) => {
+            const item = this.items.get(dice);
             if (!item) {
                 return;
             }
@@ -127,7 +127,7 @@ export class DiceScene {
                 duration,
                 fromPosition: item.mesh.position.clone(),
                 fromOrientation: item.mesh.quaternion.clone(),
-                toOrientation: TILT.clone().multiply(this.getModel(die).shape.faces[faceIndex].orientation),
+                toOrientation: TILT.clone().multiply(this.getModel(dice).shape.faces[faceIndex].orientation),
                 axis: new Vector3(-1, Math.random() - 0.5, (Math.random() - 0.5) / 2).normalize()
             };
         });
@@ -174,7 +174,7 @@ export class DiceScene {
         }
     }
 
-    private animate(item: IDieItem, roll: IRoll, now: number): void {
+    private animate(item: IDiceItem, roll: IRoll, now: number): void {
         const progress = Math.min(1, Math.max(0, (now - roll.start) / roll.duration));
         // Fast at first, then slows down until the final face
         const eased = 1 - (1 - progress) ** 3;
@@ -191,7 +191,7 @@ export class DiceScene {
         }
     }
 
-    private place(item: IDieItem, ground: Vector3, height: number): void {
+    private place(item: IDiceItem, ground: Vector3, height: number): void {
         item.mesh.position.copy(ground);
         item.mesh.position.y += height;
         item.shadow.position.set(ground.x + 3, ground.y - 5, -100);
@@ -199,9 +199,9 @@ export class DiceScene {
         item.shadow.material.opacity = 0.5 - height / 200;
     }
 
-    private addDie(die: IDice): IDieItem {
-        const { shape, materials } = this.getModel(die);
-        const item: IDieItem = {
+    private addDice(dice: IDice): IDiceItem {
+        const { shape, materials } = this.getModel(dice);
+        const item: IDiceItem = {
             mesh: new Mesh(shape.geometry, materials),
             shadow: new Mesh(
                 this.shadowGeometry,
@@ -211,29 +211,29 @@ export class DiceScene {
         };
         item.mesh.quaternion.copy(UNROLLED);
         this.scene.add(item.shadow, item.mesh);
-        this.items.set(die, item);
+        this.items.set(dice, item);
         return item;
     }
 
-    private getModel(die: IDice): IDieModel {
-        let model = this.models.get(die.id);
+    private getModel(dice: IDice): IDiceModel {
+        let model = this.models.get(dice.id);
         if (!model) {
-            const shape = createDieShape(die.faces.length);
+            const shape = createDiceShape(dice.faces.length);
             const materials = shape.faces.map((face, i) => new MeshStandardMaterial({
-                map: this.createFaceTexture(face, die.faces[i].symbols, die.color),
+                map: this.createFaceTexture(face, dice.faces[i].symbols, dice.color),
                 roughness: 0.45
             }));
             model = { shape, materials };
-            this.models.set(die.id, model);
+            this.models.set(dice.id, model);
         }
         return model;
     }
 
-    private createFaceTexture(face: IDieFace, symbols: EDiceSymbol[], color?: EDiceColor): CanvasTexture {
-        const { die: dieColor, symbol: symbolColor } = getDiceColors(color);
+    private createFaceTexture(face: IDiceFace, symbols: EDiceSymbol[], color?: EDiceColor): CanvasTexture {
+        const { dice: diceColor, symbol: symbolColor } = getDiceColors(color);
         const { canvas, context } = createCanvas(TEXTURE_SIZE);
         const half = TEXTURE_SIZE / 2;
-        context.fillStyle = dieColor;
+        context.fillStyle = diceColor;
         context.fillRect(0, 0, TEXTURE_SIZE, TEXTURE_SIZE);
 
         // Lighter edges, to look like a bevel

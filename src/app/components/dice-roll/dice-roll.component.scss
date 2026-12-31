@@ -3,23 +3,23 @@
     filter: invert(1) drop-shadow(0 0 0.5px #fff) drop-shadow(0 0 0.5px #fff);
 }
 
-.die-bounce {
-    animation: die-bounce 1230ms both;
+.dice-bounce {
+    animation: dice-bounce 1230ms both;
 }
 
-.die-spin {
-    animation: die-spin 1230ms ease-in-out both;
+.dice-spin {
+    animation: dice-spin 1230ms ease-in-out both;
 }
 
-.die-pop {
-    animation: die-pop 220ms ease-out;
+.dice-pop {
+    animation: dice-pop 220ms ease-out;
 }
 
-.die-symbol {
-    animation: die-symbol-in 250ms ease-out;
+.dice-symbol {
+    animation: dice-symbol-in 250ms ease-out;
 }
 
-@keyframes die-bounce {
+@keyframes dice-bounce {
     0% { transform: translateY(0); animation-timing-function: cubic-bezier(0, 0, 0, 1); }
     33% { transform: translateY(-70px); animation-timing-function: cubic-bezier(1, 0, 1, 1); }
     57% { transform: translateY(0); animation-timing-function: cubic-bezier(0, 0, 0, 1); }
@@ -29,24 +29,24 @@
     100% { transform: translateY(0); }
 }
 
-@keyframes die-spin {
+@keyframes dice-spin {
     from { transform: rotate(0); }
     to { transform: rotate(360deg); }
 }
 
-@keyframes die-pop {
+@keyframes dice-pop {
     50% { transform: scale(1.1); }
 }
 
-@keyframes die-symbol-in {
+@keyframes dice-symbol-in {
     from { opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .die-bounce,
-    .die-spin,
-    .die-pop,
-    .die-symbol {
+    .dice-bounce,
+    .dice-spin,
+    .dice-pop,
+    .dice-symbol {
         animation: none;
     }
 }

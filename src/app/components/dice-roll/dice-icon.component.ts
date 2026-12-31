@@ -67,11 +67,11 @@ const SOLIDS: Record<number, ISolid> = {
   template: `
     <svg viewBox="0 0 100 100" class="block w-full h-full" aria-hidden="true">
       @for (facet of solid().facets; track $index) {
-        <polygon [attr.points]="facet.points" [attr.fill]="colors().die" />
+        <polygon [attr.points]="facet.points" [attr.fill]="colors().dice" />
         <polygon [attr.points]="facet.points" [attr.fill]="facet.light < 0 ? '#000' : '#fff'" [attr.fill-opacity]="abs(facet.light)"
           stroke="#fff" stroke-opacity="0.45" stroke-width="2" stroke-linejoin="round" />
       }
-      <image [attr.href]="'assets/icons/' + die().defaultSymbol + '.png'" [class]="colors().symbol === '#ffffff' ? 'light' : 'dark'"
+      <image [attr.href]="'assets/icons/' + dice().defaultSymbol + '.png'" [class]="colors().symbol === '#ffffff' ? 'light' : 'dark'"
         [attr.x]="solid().symbol.x - solid().symbol.size / 2" [attr.y]="solid().symbol.y - solid().symbol.size / 2"
         [attr.width]="solid().symbol.size" [attr.height]="solid().symbol.size" />
     </svg>
@@ -84,8 +84,8 @@ const SOLIDS: Record<number, ISolid> = {
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DiceIconComponent {
-  readonly die = input.required<IDice>();
-  readonly solid = computed(() => SOLIDS[this.die().faces.length] ?? SOLIDS[6]);
-  readonly colors = computed(() => getDiceColors(this.die().color));
+  readonly dice = input.required<IDice>();
+  readonly solid = computed(() => SOLIDS[this.dice().faces.length] ?? SOLIDS[6]);
+  readonly colors = computed(() => getDiceColors(this.dice().color));
   readonly abs = Math.abs;
 }

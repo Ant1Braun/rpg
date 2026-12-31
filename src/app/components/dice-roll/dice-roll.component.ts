@@ -11,8 +11,8 @@ import { MatButtonModule } from '@angular/material/button';
 import { DiceIconComponent } from './dice-icon.component';
 import type { DiceScene } from './dice-scene';
 
-// The die gives each result a stable identity for the template to track
-type RolledFace = IFace & { die: IDice, faceIndex: number };
+// The dice gives each result a stable identity for the template to track
+type RolledFace = IFace & { dice: IDice, faceIndex: number };
 
 interface ITotal {
   symbol: EDiceSymbol;
@@ -61,7 +61,7 @@ const DICE_GROUPS = [
 })
 export class DiceRollComponent implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy {
   @ViewChild('canvas') canvas?: ElementRef<HTMLCanvasElement>;
-  @ViewChildren('dieButton') dieButtons?: QueryList<ElementRef<HTMLElement>>;
+  @ViewChildren('diceButton') diceButtons?: QueryList<ElementRef<HTMLElement>>;
   results: RolledFace[] = [];
   dices: IDice[] = [];
   readonly diceGroups = DICE_GROUPS;
@@ -129,9 +129,9 @@ export class DiceRollComponent implements OnInit, AfterViewInit, AfterViewChecke
   }
 
   private syncScene(): void {
-    const buttons = this.dieButtons?.toArray() ?? [];
+    const buttons = this.diceButtons?.toArray() ?? [];
     this.zone.runOutsideAngular(() =>
-      this.scene?.sync(buttons.map((button, i) => ({ die: this.results[i].die, element: button.nativeElement }))));
+      this.scene?.sync(buttons.map((button, i) => ({ dice: this.results[i].dice, element: button.nativeElement }))));
   }
 
   private useFlatDice(): void {
@@ -157,7 +157,7 @@ export class DiceRollComponent implements OnInit, AfterViewInit, AfterViewChecke
     return this.dices.filter(e => e.id === id).length;
   }
 
-  isDieRolling(index: number): boolean {
+  isDiceRolling(index: number): boolean {
     return this.rolling && index >= this.stoppedDice;
   }
 
@@ -214,8 +214,8 @@ export class DiceRollComponent implements OnInit, AfterViewInit, AfterViewChecke
       .filter(total => total.count > 0);
   }
 
-  private getBlankFace(die: IDice): RolledFace {
-    return { symbols: [], color: die.color, die, faceIndex: 0 };
+  private getBlankFace(dice: IDice): RolledFace {
+    return { symbols: [], color: dice.color, dice, faceIndex: 0 };
   }
 
   private getRandomFaces(dices: IDice[]): RolledFace[] {
@@ -225,18 +225,18 @@ export class DiceRollComponent implements OnInit, AfterViewInit, AfterViewChecke
         ...dice.faces[faceIndex],
         faceIndex,
         color: dice.color,
-        die: dice
+        dice
       };
     });
   }
 
   addDice(d: IDice): void {
-    const die = { ...d };
+    const dice = { ...d };
     // The dice stay sorted, so that each group remains together
-    const nextIndex = this.dices.findIndex(other => other.order > die.order);
+    const nextIndex = this.dices.findIndex(other => other.order > dice.order);
     const index = nextIndex < 0 ? this.dices.length : nextIndex;
-    this.dices.splice(index, 0, die);
-    this.results.splice(index, 0, this.getBlankFace(die));
+    this.dices.splice(index, 0, dice);
+    this.results.splice(index, 0, this.getBlankFace(dice));
   }
 
   removeDice(index: number): void {
@@ -249,7 +249,7 @@ export class DiceRollComponent implements OnInit, AfterViewInit, AfterViewChecke
   }
 
   private setDefaultDices(): void {
-    // The same die constant can be passed several times: copy it so each die is unique
+    // The same dice constant can be passed several times: copy it so each dice is unique
     this.dices = this.data.dices.map(d => ({ ...d })).sort((a, b) => a.order - b.order);
   }
 

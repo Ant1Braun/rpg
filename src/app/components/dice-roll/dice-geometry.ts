@@ -1,17 +1,17 @@
 import { BufferGeometry, Float32BufferAttribute, Matrix4, Quaternion, Vector3 } from 'three';
 
-export interface IDieFace {
+export interface IDiceFace {
     /** Corners in the face plane, relative to its center, between -1 and 1 */
     corners: { x: number, y: number }[];
     /** Radius of the inscribed circle, relative to the face radius */
     innerRadius: number;
-    /** Orientation of the die that shows this face, upright, to the camera */
+    /** Orientation of the dice that shows this face, upright, to the camera */
     orientation: Quaternion;
 }
 
-export interface IDieShape {
+export interface IDiceShape {
     geometry: BufferGeometry;
-    faces: IDieFace[];
+    faces: IDiceFace[];
 }
 
 const PHI = (1 + Math.sqrt(5)) / 2;
@@ -38,10 +38,10 @@ const SOLIDS: Record<number, { vertices: Vector3[], normals: Vector3[], radius: 
     }
 };
 
-export function createDieShape(faceCount: number): IDieShape {
+export function createDiceShape(faceCount: number): IDiceShape {
     const solid = SOLIDS[faceCount];
     if (!solid) {
-        throw new Error(`No regular die has ${faceCount} faces`);
+        throw new Error(`No regular dice has ${faceCount} faces`);
     }
     const scale = solid.radius / solid.vertices[0].length();
     const positions: number[] = [];

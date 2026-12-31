@@ -25,21 +25,21 @@
       @if (mode !== '2d') {
         <canvas #canvas class="absolute inset-0 w-full h-full z-3 pointer-events-none" aria-hidden="true"></canvas>
       }
-      @for (r of results; track r.die; let i = $index) {
+      @for (r of results; track r.dice; let i = $index) {
         @if (mode === '2d') {
-          <div class="flex items-center flex-wrap z-2" [class.die-bounce]="isDieRolling(i)" [style.animation-delay.ms]="i * staggerDelay">
+          <div class="flex items-center flex-wrap z-2" [class.dice-bounce]="isDiceRolling(i)" [style.animation-delay.ms]="i * staggerDelay">
             <button type="button" class="flex items-center justify-center size-[50px] m-1 rounded-[10px] overflow-hidden cursor-pointer enabled:hover:opacity-70 disabled:cursor-default" [ngClass]="getColorClass(r.color)"
-              [class.die-spin]="isDieRolling(i)" [class.die-pop]="rollCount > 0 && !isDieRolling(i)"
-              [style.animation-delay.ms]="isDieRolling(i) ? i * staggerDelay : 0"
+              [class.dice-spin]="isDiceRolling(i)" [class.dice-pop]="rollCount > 0 && !isDiceRolling(i)"
+              [style.animation-delay.ms]="isDiceRolling(i) ? i * staggerDelay : 0"
               [disabled]="rolling" [matTooltip]="'dice_roll.remove_dice' | translate" [attr.aria-label]="'dice_roll.remove_dice' | translate"
               (click)="removeDice(i)">
               @for (s of r.symbols; track $index) {
-                <img class="h-[25px] die-symbol" alt="" src="{{ 'assets/icons/' + s + '.png' }}" />
+                <img class="h-[25px] dice-symbol" alt="" src="{{ 'assets/icons/' + s + '.png' }}" />
               }
             </button>
           </div>
         } @else {
-          <button #dieButton type="button" class="size-20 m-1 rounded-[10px] cursor-pointer enabled:hover:bg-white/15 disabled:cursor-default"
+          <button #diceButton type="button" class="size-20 m-1 rounded-[10px] cursor-pointer enabled:hover:bg-white/15 disabled:cursor-default"
             [disabled]="rolling" [matTooltip]="'dice_roll.remove_dice' | translate" [attr.aria-label]="'dice_roll.remove_dice' | translate"
             (click)="removeDice(i)"></button>
         }
@@ -57,7 +57,7 @@
               [matBadge]="getDiceNumberById(d.id)" [matBadgeHidden]="getDiceNumberById(d.id) < 1"
               [matTooltip]="'dice_roll.add.' + d.color | translate" [attr.aria-label]="'dice_roll.add.' + d.color | translate"
               [disabled]="rolling" (click)="addDice(d)">
-              <app-dice-icon class="block size-full" [die]="d" />
+              <app-dice-icon class="block size-full" [dice]="d" />
             </button>
           }
         </div>
