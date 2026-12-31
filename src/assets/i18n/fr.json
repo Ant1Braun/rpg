@@ -9,6 +9,7 @@
         "characteristics": "Caractéristiques"
     },
     "language": {
+        "choose": "Choisir la langue",
         "en": "English",
         "fr": "Français"
     },
@@ -23,7 +24,12 @@
             "characteristic": "Caractéristique"
         },
         "add_new_skill": "Ajouter une nouvelle compétence",
-        "show_characteristics": "Montrer les caractéristiques",
+        "roll": "Lancer les dés",
+        "new_skill": "Nouvelle compétence",
+        "clear": "Effacer",
+        "remove_level": "Baisser le niveau",
+        "add_level": "Monter le niveau",
+        "delete": "Supprimer cette compétence",
         "import": "Importer",
         "export": "Exporter"
     },
@@ -41,6 +47,22 @@
         "results": "Résultats",
         "add_dice": "Ajouter des dés",
         "remove_dice": "Retirer ce dé",
+        "hint": "Choisis tes dés, puis lance. Clique sur un dé pour le retirer.",
+        "bonus": "Bonus",
+        "malus": "Malus",
+        "neutral": "Neutre",
+        "nothing": "Tout s'annule",
+        "positive": "Positif",
+        "negative": "Négatif",
+        "add": {
+            "blue": "Ajouter un dé bleu",
+            "green": "Ajouter un dé vert",
+            "yellow": "Ajouter un dé jaune",
+            "white": "Ajouter un dé blanc",
+            "red": "Ajouter un dé rouge",
+            "purple": "Ajouter un dé violet",
+            "orange": "Ajouter un dé orange"
+        },
         "roll": "Lancer !",
         "back": "Retour",
         "advantage": "Avantage",

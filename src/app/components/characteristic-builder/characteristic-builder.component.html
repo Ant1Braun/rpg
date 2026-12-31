@@ -1,28 +1,27 @@
-<div class="h-[90vh] p-4 flex flex-col justify-between">
-  <div class="flex flex-col h-full">
-    <h2>{{ 'title.characteristics' | translate }}</h2>
-    <div class="flex flex-col justify-between h-full">
-      @for (group of data.groups; track i; let i = $index) {
-        <div class="flex">
-          @if (levelCtrls?.[i]; as levelCtrl) {
-            <div class="flex relative" [formGroup]="group">
-              <mat-progress-spinner [color]="'primary'" [mode]="'determinate'" [value]="levelCtrl.value * 20">
-              </mat-progress-spinner>
-              <mat-form-field class="inner-spinner-number" appearance="fill">
-                <input matInput type="number" [formControl]="levelCtrl" step="1" [max]="data.max" [min]="data.min">
-              </mat-form-field>
-            </div>
-          }
-          <div class="flex items-center ml-1 characteristic-label">
-            {{ 'enum.characteristic.' + $safeNavigationMigration(nameCtrls?.[i]?.value) | translate }}
-          </div>
-        </div>
-      }
+<div class="p-4 flex flex-col gap-3 text-zinc-100">
+  <h2 class="m-0!">{{ 'title.characteristics' | translate }}</h2>
+  @for (group of data.groups; track group) {
+    @let name = group.value.name;
+    @let level = group.value.level;
+    @let style = getStyle(name);
+    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 p-3 rounded-xl border-l-4 bg-white/5" [style.border-color]="style.color">
+      <div class="flex items-center gap-3 text-lg">
+        <mat-icon class="shrink-0" [style.color]="style.color" aria-hidden="true">{{ style.icon }}</mat-icon>
+        {{ 'enum.characteristic.' + name | translate }}
+      </div>
+      <div class="flex gap-1.5" role="group" [attr.aria-label]="'enum.characteristic.' + name | translate">
+        @for (value of levels; track value) {
+          <button type="button" class="size-10 rounded-lg border-2 font-medium cursor-pointer transition-colors"
+            [class]="value <= level ? 'text-zinc-900' : 'text-zinc-300 hover:bg-white/15'"
+            [style.border-color]="value <= level ? style.color : '#52525b'" [style.background-color]="value <= level ? style.color : null"
+            [attr.aria-pressed]="value === level" (click)="setLevel(group, value)">
+            {{ value }}
+          </button>
+        }
+      </div>
     </div>
-  </div>
-  <div class="flex justify-end mt-1">
-    <button (click)="closeDialog()" mat-raised-button>
-      {{ 'dice_roll.back' | translate }}
-    </button>
-  </div>
+  }
+  <button type="button" class="self-end" (click)="closeDialog()" matButton="outlined">
+    {{ 'dice_roll.back' | translate }}
+  </button>
 </div>

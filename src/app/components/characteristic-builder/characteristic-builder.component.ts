@@ -1,32 +1,25 @@
-import { ChangeDetectionStrategy, Component, Inject, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Inject } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { merge, Subject, takeUntil, tap } from 'rxjs';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatFormFieldModule } from '@angular/material/form-field';
-
+import { FormGroup } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatInput } from '@angular/material/input';
+import { MatIcon } from '@angular/material/icon';
+import { EControlName } from '../../enums';
+import { getCharacteristicStyle } from './constants';
 
 @Component({
     selector: 'app-characteristic-builder',
     templateUrl: './characteristic-builder.component.html',
-    styleUrls: ['./characteristic-builder.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
-    ReactiveFormsModule,
-    TranslatePipe,
-    MatProgressSpinnerModule,
-    MatFormFieldModule,
-    MatButtonModule,
-    MatInput
-]
+      TranslatePipe,
+      MatButtonModule,
+      MatIcon
+    ]
 })
-export class CharacteristicBuilderComponent implements OnInit, OnDestroy {
-  levelCtrls?: FormControl[];
-  nameCtrls?: FormControl[];
-  private destroyed$ = new Subject<void>();
+export class CharacteristicBuilderComponent {
+  readonly levels: number[];
+  readonly getStyle = getCharacteristicStyle;
 
   constructor(
     @Inject(MAT_DIALOG_DATA) public data: {
@@ -37,38 +30,14 @@ export class CharacteristicBuilderComponent implements OnInit, OnDestroy {
     private dialogRef: MatDialogRef<CharacteristicBuilderComponent>
   ) {
     this.dialogRef.disableClose = true;
+    this.levels = Array.from({ length: data.max - data.min + 1 }, (_, i) => data.min + i);
   }
 
-  ngOnInit() {
-    this.levelCtrls = this.data.groups.map(g => g.get('level') as FormControl);
-    this.nameCtrls = this.data.groups.map(g => g.get('name') as FormControl);
-    merge(...this.levelCtrls.map(ctrl => ctrl.valueChanges.pipe(
-      tap(value => {
-        const strValue = value + '';
-        const lastDigit = +(strValue[strValue.length - 1]);
-        if (lastDigit < this.data.min) {
-          ctrl.patchValue(this.data.min, { emitEvent: false });
-        } else if (lastDigit > this.data.max) {
-          ctrl.patchValue(this.data.max, { emitEvent: false });
-        } else {
-          ctrl.patchValue(lastDigit, { emitEvent: false });
-        }
-      }),
-      takeUntil(this.destroyed$)
-    ))).pipe(takeUntil(this.destroyed$)).subscribe();
-  }
-
-  ngOnDestroy() {
-    this.destroyed$.next();
-    this.destroyed$.complete();
-  }
-
-  getLevelCtrl(group: FormGroup): FormControl {
-    return group.get('level') as FormControl;
+  setLevel(group: FormGroup, level: number): void {
+    group.get(EControlName.LEVEL)?.setValue(level);
   }
 
   closeDialog(): void {
     this.dialogRef.close();
   }
 }
-

@@ -4,10 +4,12 @@ import { MatDialog } from '@angular/material/dialog';
 import { Subject, first, take, takeUntil } from 'rxjs';
 import { ICharacteristic, IDice, ISkill } from '../../interfaces';
 import { DiceRollComponent } from '../dice-roll/dice-roll.component';
+import { DiceIconComponent } from '../dice-roll/dice-icon.component';
 import { defaultSkills } from './constants';
 import { ECharacteristic, EControlName } from '../../enums';
 import { GreenDice, YellowDice } from '../dice-roll/constants';
 import { CharacteristicBuilderComponent } from '../characteristic-builder/characteristic-builder.component';
+import { getCharacteristicStyle } from '../characteristic-builder/constants';
 import { uniqBy } from 'lodash';
 import { CommonModule } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -18,6 +20,7 @@ import { MatSelect, MatSelectModule } from '@angular/material/select';
 import { MatInputModule } from '@angular/material/input';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatButtonModule } from '@angular/material/button';
+import { MatTooltip } from '@angular/material/tooltip';
 
 @Component({
     selector: 'app-skill-builder',
@@ -35,7 +38,9 @@ import { MatButtonModule } from '@angular/material/button';
       FormsModule,
       MatSelectModule,
       MatSlideToggleModule,
-      MatButtonModule
+      MatButtonModule,
+      MatTooltip,
+      DiceIconComponent
     ]
 })
 export class SkillBuilderComponent implements OnInit, OnDestroy {
@@ -54,6 +59,9 @@ export class SkillBuilderComponent implements OnInit, OnDestroy {
   readonly maxCharacteristicLevel = 5;
   readonly minCharacteristicLevel = 1
   readonly characteristics = Object.values(ECharacteristic);
+  readonly getCharacteristicStyle = getCharacteristicStyle;
+  readonly greenDice = GreenDice;
+  readonly yellowDice = YellowDice;
 
   private unsaved = false;
   private destroyed$ = new Subject<void>();
@@ -118,6 +126,10 @@ export class SkillBuilderComponent implements OnInit, OnDestroy {
 
   getSkillCharacteristicCtrl(skillGroup: FormGroup): FormControl {
     return skillGroup.get(EControlName.CHARACTERISTIC) as FormControl;
+  }
+
+  getCharacteristicLevel(characteristic: ECharacteristic | null): number {
+    return this.characteristicsArray.controls.find(group => group.get(EControlName.NAME)?.value === characteristic)?.get(EControlName.LEVEL)?.value;
   }
 
   // TO USE IF WE WANT TO ADD EXPERIENCE FEATURE
@@ -254,14 +266,15 @@ export class SkillBuilderComponent implements OnInit, OnDestroy {
   onRollDicesClicked(skillGroup: FormGroup): void {
     const skillLevelCtrl = this.getSkillLevelCtrl(skillGroup);
     const skillCharacteristic = this.getSkillCharacteristicCtrl(skillGroup).value;
-    const characteristicLevel = this.characteristicsArray.controls.find(group => group.get(EControlName.NAME)?.value === skillCharacteristic)?.get(EControlName.LEVEL)?.value;
+    const characteristicLevel = this.getCharacteristicLevel(skillCharacteristic);
     const dices = this.getDices(this.clampSkillLevel(skillLevelCtrl.value), characteristicLevel);
     if (!dices) {
       return;
     }
     const dialogRef = this.dialog.open(DiceRollComponent, {
-      data: { dices },
-      panelClass: 'modal'
+      data: { dices, name: this.getSkillNameCtrl(skillGroup).value },
+      width: '760px',
+      maxWidth: '95vw'
     });
     if (!this.autoPexCtrl.value) {
       return;
@@ -298,8 +311,11 @@ export class SkillBuilderComponent implements OnInit, OnDestroy {
         min: this.minCharacteristicLevel,
         groups: this.characteristicsArray.controls,
       },
-      panelClass: 'modal'
+      width: '520px',
+      maxWidth: '95vw'
     });
     dialogRef.backdropClick().pipe(take(1)).subscribe(() => dialogRef.componentInstance.closeDialog());
+    // The skills show the level of their characteristic
+    dialogRef.afterClosed().subscribe(() => this.cdr.markForCheck());
   }
 }

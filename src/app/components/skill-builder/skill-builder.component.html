@@ -1,12 +1,17 @@
 @if (form) {
-  <form [formGroup]="form" class="p-2 max-w-lg m-auto">
-    <div class="flex justify-between items-center">
-      <h2 class="text-zinc-50 mb-0!">{{ 'title.skill-builder' | translate }}</h2>
-      @if (autoPexCtrl) {
-        <mat-slide-toggle [formControl]="autoPexCtrl" color="primary">
-          {{ 'skill_builder.label.auto_pex' | translate }}
-        </mat-slide-toggle>
-      }
+  <form [formGroup]="form" class="p-3 md:p-6 max-w-5xl m-auto flex flex-col gap-4">
+    <div class="flex flex-wrap justify-between items-center gap-x-6 gap-y-2">
+      <h2 class="m-0!">{{ 'title.skill-builder' | translate }}</h2>
+      <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
+        @if (autoPexCtrl) {
+          <mat-slide-toggle [formControl]="autoPexCtrl" color="primary">
+            {{ 'skill_builder.label.auto_pex' | translate }}
+          </mat-slide-toggle>
+        }
+        <button type="button" matButton="filled" color="primary" (click)="onShowCharacteristicsClicked()">
+          {{ 'title.characteristics' | translate }}
+        </button>
+      </div>
     </div>
     <mat-accordion>
       <mat-expansion-panel>
@@ -18,91 +23,95 @@
             }
           </mat-panel-title>
         </mat-expansion-panel-header>
-        <div class="flex justify-between items-center">
-          <mat-form-field appearance="fill">
+        <div class="flex flex-wrap items-center gap-3">
+          <mat-form-field class="grow" appearance="fill" subscriptSizing="dynamic">
             <mat-label>{{ 'skill_builder.label.file_name' | translate }}</mat-label>
             <input matInput type="text" [formControl]="fileNameCtrl">
           </mat-form-field>
           <input hidden (change)="onFileSelected($event)" #fileInput required type="file" id="file"
             accept=".csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel">
-          <button class="mb-3" mat-raised-button (click)="fileInput.click()">
+          <button type="button" matButton="outlined" (click)="fileInput.click()">
             {{ 'skill_builder.import' | translate }}
           </button>
-          <button class="mb-3" mat-raised-button (click)="onExportClicked()">{{ 'skill_builder.export' | translate }}</button>
+          <button type="button" matButton="outlined" (click)="onExportClicked()">{{ 'skill_builder.export' | translate }}</button>
         </div>
       </mat-expansion-panel>
     </mat-accordion>
-    @for (skillGroup of skillGroups; track i; let i = $index; let first = $first) {
-      <div class="flex py-2" [ngClass]="{ 'mt-4': first }"
-        [formGroup]="skillGroup">
-        <mat-accordion class="w-90/100">
-          @if (getSkillNameCtrl(skillGroup); as nameCtrl) {
+    <div class="grid items-start gap-3 lg:grid-cols-2 lg:gap-x-6">
+      @for (skillGroup of skillGroups; track skillGroup; let i = $index) {
+        @let nameCtrl = getSkillNameCtrl(skillGroup);
+        @let levelCtrl = getSkillLevelCtrl(skillGroup);
+        @let characteristic = getSkillCharacteristicCtrl(skillGroup).value;
+        @let style = getCharacteristicStyle(characteristic);
+        <div class="flex min-w-0" [formGroup]="skillGroup">
+          <mat-accordion class="grow min-w-0">
             <mat-expansion-panel hideToggle>
-              <mat-expansion-panel-header>
-                <mat-panel-title>
-                  <div class="flex w-full justify-between">
-                    <span>{{ nameCtrl.value }}</span>
-                    <span>{{ getSkillLevelCtrl(skillGroup).value }}</span>
+              <mat-expansion-panel-header class="relative h-14! px-4!">
+                <div class="flex w-full min-w-0 items-center gap-3">
+                  <mat-icon class="shrink-0" [style.color]="style.color" aria-hidden="true">{{ style.icon }}</mat-icon>
+                  <div class="grow min-w-0">
+                    <div class="truncate first-letter:uppercase text-base leading-5 font-medium">{{ nameCtrl.value || ('skill_builder.new_skill' | translate) }}</div>
+                    @if (characteristic) {
+                      <div class="truncate text-xs leading-4 font-normal text-zinc-400">
+                        {{ 'enum.characteristic.' + characteristic | translate }} {{ getCharacteristicLevel(characteristic) }}
+                      </div>
+                    }
                   </div>
-                </mat-panel-title>
-              </mat-expansion-panel-header>
-              <mat-form-field class="w-full">
-                <mat-label>{{ 'skill_builder.label.name' | translate }}</mat-label>
-                <input class="w-full" matInput type="text" [formControl]="getSkillNameCtrl(skillGroup)">
-                <button matSuffix mat-icon-button aria-label="Clear" (click)="nameCtrl.setValue('')">
-                  <mat-icon>close</mat-icon>
-                </button>
-              </mat-form-field>
-              <div class="flex justify-between">
-                <mat-form-field class="w-32" appearance="fill">
-                  <mat-label>{{ 'skill_builder.label.level' | translate }}</mat-label>
-                  <input matInput type="number" step="1" [formControlName]="'level'" [max]="maxSkillLevel"
-                    [min]="minSkillLevel">
-                  </mat-form-field>
-                  <div class="pb-[22px] flex items-center">
-                    <button mat-mini-fab color="primary" aria-label="Remove level"
-                      (click)="onChangeLevelClicked(getSkillLevelCtrl(skillGroup), -1)">
-                      <mat-icon>remove_circle</mat-icon>
-                    </button>
-                  </div>
-                  <div class="pb-[22px] flex items-center">
-                    <button mat-mini-fab color="accent" aria-label="Add level"
-                      (click)="onChangeLevelClicked(getSkillLevelCtrl(skillGroup), 1)">
-                      <mat-icon>add_circle</mat-icon>
-                    </button>
-                  </div>
+                  <span class="text-xl font-medium tabular-nums">{{ levelCtrl.value }}</span>
                 </div>
-                <div class="flex justify-between">
-                  <mat-form-field>
+                <div class="absolute left-0 bottom-0 h-1 rounded-r-full" [style.background-color]="style.color" [style.width.%]="levelCtrl.value"></div>
+              </mat-expansion-panel-header>
+              <div class="flex flex-col gap-3 pt-3">
+                <mat-form-field subscriptSizing="dynamic">
+                  <mat-label>{{ 'skill_builder.label.name' | translate }}</mat-label>
+                  <input matInput type="text" [formControl]="nameCtrl">
+                  <button type="button" matSuffix matIconButton [attr.aria-label]="'skill_builder.clear' | translate" (click)="nameCtrl.setValue('')">
+                    <mat-icon>close</mat-icon>
+                  </button>
+                </mat-form-field>
+                <div class="flex items-center gap-1">
+                  <mat-form-field class="grow" subscriptSizing="dynamic">
+                    <mat-label>{{ 'skill_builder.label.level' | translate }}</mat-label>
+                    <input matInput type="number" step="1" formControlName="level" [max]="maxSkillLevel" [min]="minSkillLevel">
+                  </mat-form-field>
+                  <button type="button" matIconButton [attr.aria-label]="'skill_builder.remove_level' | translate" (click)="onChangeLevelClicked(levelCtrl, -1)">
+                    <mat-icon>remove</mat-icon>
+                  </button>
+                  <button type="button" matIconButton [attr.aria-label]="'skill_builder.add_level' | translate" (click)="onChangeLevelClicked(levelCtrl, 1)">
+                    <mat-icon>add</mat-icon>
+                  </button>
+                </div>
+                <div class="flex items-center gap-1">
+                  <mat-form-field class="grow" subscriptSizing="dynamic">
                     <mat-label>{{ 'skill_builder.label.characteristic' | translate }}</mat-label>
-                    <mat-select [formControlName]="'characteristic'">
-                      @for (characteristic of characteristics; track i; let i = $index) {
-                        <mat-option [value]="characteristic">
-                          {{ characteristic }}
-                        </mat-option>
+                    <mat-select formControlName="characteristic">
+                      @for (option of characteristics; track option) {
+                        <mat-option [value]="option">{{ 'enum.characteristic.' + option | translate }}</mat-option>
                       }
                     </mat-select>
                   </mat-form-field>
-                  <button mat-mini-fab color="warn" aria-label="Remove level" (click)="onDeleteClicked(i)">
+                  <button type="button" class="text-red-400!" matIconButton [matTooltip]="'skill_builder.delete' | translate"
+                    [attr.aria-label]="'skill_builder.delete' | translate" (click)="onDeleteClicked(i)">
                     <mat-icon>delete</mat-icon>
                   </button>
                 </div>
-              </mat-expansion-panel>
-            }
+              </div>
+            </mat-expansion-panel>
           </mat-accordion>
-          <button mat-mini-fab class="ml-2 mb-1 bg-zinc-700!" aria-label="Roll dices"
+          <button type="button" class="group relative shrink-0 self-start size-14 ml-2 rounded-lg bg-zinc-800 border border-zinc-600 cursor-pointer transition-colors hover:bg-purple-900 hover:border-purple-400"
+            [matTooltip]="'skill_builder.roll' | translate"
+            [attr.aria-label]="('skill_builder.roll' | translate) + ' - ' + nameCtrl.value"
             (click)="onRollDicesClicked(skillGroup)">
-            <img class="pt-1 w-[26px]" src="assets/icons/dice.png" />
+            <app-dice-icon class="absolute left-1 top-1 size-8 transition-transform motion-safe:group-hover:-rotate-12" [dice]="greenDice" />
+            <app-dice-icon class="absolute right-1 bottom-1 size-8 transition-transform motion-safe:group-hover:rotate-12" [dice]="yellowDice" />
           </button>
         </div>
       }
-      <div class="flex justify-between">
-        <button matButton="filled" color="primary" (click)="onShowCharacteristicsClicked()">
-          {{ 'skill_builder.show_characteristics' | translate }}
-        </button>
-        <button matButton="filled" color="primary" (click)="onAddNewSkillClicked()">
-          {{ 'skill_builder.add_new_skill' | translate }}
-        </button>
-      </div>
-    </form>
-  }
+      <button type="button" class="flex items-center justify-center gap-2 h-14 rounded-lg border-2 border-dashed border-zinc-600 text-zinc-300 cursor-pointer transition-colors hover:border-purple-400 hover:text-white"
+        (click)="onAddNewSkillClicked()">
+        <mat-icon aria-hidden="true">add</mat-icon>
+        {{ 'skill_builder.add_new_skill' | translate }}
+      </button>
+    </div>
+  </form>
+}

@@ -10,6 +10,7 @@
         "characteristics": "Characteristics"
     },
     "language": {
+        "choose": "Choose the language",
         "en": "English",
         "fr": "Français"
     },
@@ -24,7 +25,12 @@
             "characteristic": "Characteristic"
         },
         "add_new_skill": "Add a new skill",
-        "show_characteristics": "Show characteristics",
+        "roll": "Roll the dice",
+        "new_skill": "New skill",
+        "clear": "Clear",
+        "remove_level": "Remove a level",
+        "add_level": "Add a level",
+        "delete": "Delete this skill",
         "import": "Import",
         "export": "Export"
     },
@@ -42,10 +48,26 @@
         "results": "Results",
         "add_dice": "Add dice",
         "remove_dice": "Remove this dice",
+        "hint": "Pick your dice, then roll. Click one to remove it.",
+        "bonus": "Bonus",
+        "malus": "Penalty",
+        "neutral": "Neutral",
+        "nothing": "Everything cancels out",
+        "positive": "Positive",
+        "negative": "Negative",
+        "add": {
+            "blue": "Add a blue dice",
+            "green": "Add a green dice",
+            "yellow": "Add a yellow dice",
+            "white": "Add a white dice",
+            "red": "Add a red dice",
+            "purple": "Add a purple dice",
+            "orange": "Add an orange dice"
+        },
         "roll": "Roll!",
         "back": "Back",
         "advantage": "Advantage",
-        "disadvantage": "Disavantage",
+        "disadvantage": "Disadvantage",
         "success": "Success",
         "fail": "Fail",
         "critical_success": "Critical success",
