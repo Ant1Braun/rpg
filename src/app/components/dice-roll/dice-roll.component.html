@@ -1,4 +1,4 @@
-<div class="h-[min(90vh,720px)] p-4 flex flex-col gap-3 text-zinc-100">
+<div class="h-[min(90vh,720px)] p-3 md:p-4 flex flex-col gap-3 text-zinc-100">
   <h2 class="m-0! first-letter:uppercase">{{ data.name || ('dice_roll.results' | translate) }}</h2>
 
   <!-- Always as tall as the results, two rows on a phone, so that the dice do not move when they appear -->
@@ -47,14 +47,22 @@
     </div>
   </div>
 
-  <div class="shrink-0 flex flex-wrap justify-center gap-x-3 gap-y-2" role="group" [attr.aria-label]="'dice_roll.add_dice' | translate">
-    @for (d of defaultDices; track d.id) {
-      <button type="button" class="size-12 rounded-lg cursor-pointer transition-transform enabled:hover:scale-110 enabled:active:scale-95 disabled:cursor-default disabled:opacity-50"
-        [matBadge]="getDiceNumberById(d.id)" [matBadgeHidden]="getDiceNumberById(d.id) < 1"
-        [matTooltip]="'dice_roll.add.' + d.color | translate" [attr.aria-label]="'dice_roll.add.' + d.color | translate"
-        [disabled]="rolling" (click)="addDice(d)">
-        <app-die-icon class="block size-full" [die]="d" />
-      </button>
+  <div class="shrink-0 flex flex-wrap justify-center gap-1 md:gap-4">
+    @for (group of diceGroups; track group.label) {
+      <div class="flex flex-col items-center gap-1 px-1 md:px-3 pt-2 pb-1 rounded-xl border-b-3 bg-zinc-800" [class]="group.border"
+        role="group" [attr.aria-label]="'dice_roll.' + group.label | translate">
+        <div class="flex gap-1 md:gap-3">
+          @for (d of group.dices; track d.id) {
+            <button type="button" class="size-9 md:size-12 rounded-lg cursor-pointer transition-transform enabled:hover:scale-110 enabled:active:scale-95 disabled:cursor-default disabled:opacity-50"
+              [matBadge]="getDiceNumberById(d.id)" [matBadgeHidden]="getDiceNumberById(d.id) < 1"
+              [matTooltip]="'dice_roll.add.' + d.color | translate" [attr.aria-label]="'dice_roll.add.' + d.color | translate"
+              [disabled]="rolling" (click)="addDice(d)">
+              <app-die-icon class="block size-full" [die]="d" />
+            </button>
+          }
+        </div>
+        <span class="text-xs md:text-sm font-medium" [class]="group.text" aria-hidden="true">{{ group.sign }} {{ 'dice_roll.' + group.label | translate }}</span>
+      </div>
     }
   </div>
 

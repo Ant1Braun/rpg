@@ -38,14 +38,11 @@ function prefersReducedMotion(): boolean {
   return matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-const defaultDices: IDice[] = [
-  WhiteDice,
-  RedDice,
-  PurpleDice,
-  BlueDice,
-  GreenDice,
-  YellowDice,
-  OrangeDice
+/** The dice to choose from, by effect on the roll. The label is a translation key. */
+const DICE_GROUPS = [
+  { label: 'bonus', sign: '+', border: 'border-emerald-500', text: 'text-emerald-400', dices: [BlueDice, GreenDice, YellowDice] },
+  { label: 'malus', sign: '−', border: 'border-red-500', text: 'text-red-400', dices: [WhiteDice, RedDice, PurpleDice] },
+  { label: 'neutral', sign: '±', border: 'border-zinc-400', text: 'text-zinc-300', dices: [OrangeDice] }
 ];
 
 @Component({
@@ -67,7 +64,7 @@ export class DiceRollComponent implements OnInit, AfterViewInit, AfterViewChecke
   @ViewChildren('dieButton') dieButtons?: QueryList<ElementRef<HTMLElement>>;
   results: RolledFace[] = [];
   dices: IDice[] = [];
-  defaultDices = defaultDices.sort((a, b) => a.order - b.order);
+  readonly diceGroups = DICE_GROUPS;
   rollCount = 0;
   totals: ITotal[] = [];
   rolling = false;
@@ -171,7 +168,6 @@ export class DiceRollComponent implements OnInit, AfterViewInit, AfterViewChecke
     this.totals = [];
     this.rollCount++;
 
-    this.dices.sort((a, b) => a.order - b.order);
     const finalFaces = this.getRandomFaces(this.dices);
     if (prefersReducedMotion()) {
       this.results = finalFaces;
@@ -236,8 +232,11 @@ export class DiceRollComponent implements OnInit, AfterViewInit, AfterViewChecke
 
   addDice(d: IDice): void {
     const die = { ...d };
-    this.dices.push(die);
-    this.results.push(this.getBlankFace(die));
+    // The dice stay sorted, so that each group remains together
+    const nextIndex = this.dices.findIndex(other => other.order > die.order);
+    const index = nextIndex < 0 ? this.dices.length : nextIndex;
+    this.dices.splice(index, 0, die);
+    this.results.splice(index, 0, this.getBlankFace(die));
   }
 
   removeDice(index: number): void {
@@ -251,7 +250,7 @@ export class DiceRollComponent implements OnInit, AfterViewInit, AfterViewChecke
 
   private setDefaultDices(): void {
     // The same die constant can be passed several times: copy it so each die is unique
-    this.dices = this.data.dices.map(d => ({ ...d }));
+    this.dices = this.data.dices.map(d => ({ ...d })).sort((a, b) => a.order - b.order);
   }
 
   closeDialog(): void {
