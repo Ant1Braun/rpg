@@ -1,4 +1,4 @@
-import { AfterViewChecked, AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, Inject, NgZone, OnDestroy, OnInit, QueryList, ViewChild, ViewChildren } from '@angular/core';
+import { afterRenderEffect, AfterViewInit, ChangeDetectionStrategy, Component, computed, ElementRef, Inject, NgZone, OnDestroy, signal, untracked, viewChild, viewChildren } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { EDiceColor, EDiceSymbol } from '../../enums';
 import { IDice, IFace } from '../../interfaces';
@@ -38,6 +38,28 @@ function prefersReducedMotion(): boolean {
   return matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+function getBlankFace(dice: IDice): RolledFace {
+  return { symbols: [], color: dice.color, dice, faceIndex: 0 };
+}
+
+function getRandomFace(dice: IDice): RolledFace {
+  const faceIndex = Math.floor(Math.random() * dice.faces.length);
+  return { ...dice.faces[faceIndex], faceIndex, color: dice.color, dice };
+}
+
+function getTotals(results: RolledFace[]): ITotal[] {
+  const symbols = results.flatMap(r => r.symbols);
+  const count = (symbol: EDiceSymbol) => symbols.filter(s => s === symbol).length;
+  return OPPOSITES
+    .map(({ good, goodLabel, bad, badLabel }) => {
+      const delta = count(good) - count(bad);
+      return delta > 0
+        ? { symbol: good, label: goodLabel, count: delta, good: true }
+        : { symbol: bad, label: badLabel, count: -delta, good: false };
+    })
+    .filter(total => total.count > 0);
+}
+
 /** The dice to choose from, by effect on the roll. The label is a translation key. */
 const DICE_GROUPS = [
   { label: 'bonus', sign: '+', border: 'border-emerald-500', text: 'text-emerald-400', dices: [BlueDice, GreenDice, YellowDice] },
@@ -59,20 +81,23 @@ const DICE_GROUPS = [
       DiceIconComponent
     ]
 })
-export class DiceRollComponent implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy {
-  @ViewChild('canvas') canvas?: ElementRef<HTMLCanvasElement>;
-  @ViewChildren('diceButton') diceButtons?: QueryList<ElementRef<HTMLElement>>;
-  results: RolledFace[] = [];
-  dices: IDice[] = [];
+export class DiceRollComponent implements AfterViewInit, OnDestroy {
   readonly diceGroups = DICE_GROUPS;
-  rollCount = 0;
-  totals: ITotal[] = [];
-  rolling = false;
-  staggerDelay = 0;
+  /** One face per selected dice, sorted so that each group remains together */
+  readonly results = signal<RolledFace[]>([]);
+  readonly rolling = signal(false);
+  readonly rollCount = signal(0);
+  readonly staggerDelay = signal(0);
+  readonly totals = computed(() => this.rolling() ? [] : getTotals(this.results()));
   /** The flat dice are used without WebGL, or when the user asks for less motion */
-  mode: 'loading' | '3d' | '2d' = prefersReducedMotion() ? '2d' : 'loading';
-  private stoppedDice = 0;
-  private scene?: DiceScene;
+  readonly mode = signal<'loading' | '3d' | '2d'>(prefersReducedMotion() ? '2d' : 'loading');
+  private readonly canvas = viewChild<ElementRef<HTMLCanvasElement>>('canvas');
+  private readonly diceButtons = viewChildren<ElementRef<HTMLElement>>('diceButton');
+  private readonly stoppedDice = signal(0);
+  private readonly scene = signal<DiceScene | undefined>(undefined);
+  /** Final faces of the last roll */
+  private readonly rolledFaces = signal<RolledFace[]>([]);
+  private animatedFaces = this.rolledFaces();
   private resizeObserver?: ResizeObserver;
   private destroyed = false;
   private rollInterval?: ReturnType<typeof setInterval>;
@@ -80,25 +105,29 @@ export class DiceRollComponent implements OnInit, AfterViewInit, AfterViewChecke
   constructor(
     @Inject(MAT_DIALOG_DATA) public data: { dices: IDice[], name?: string },
     private dialogRef: MatDialogRef<DiceRollComponent>,
-    private cdr: ChangeDetectorRef,
     private zone: NgZone
   ) {
     this.dialogRef.disableClose = true;
-  }
+    // The same dice constant can be passed several times: copy it so each dice is unique
+    this.results.set(data.dices.map(d => getBlankFace({ ...d })).sort((a, b) => a.dice.order - b.dice.order));
 
-  ngOnInit() {
-    this.setDefaultDices();
-    this.results = this.dices.map(d => this.getBlankFace(d));
+    // After each render, so that the scene has the dice just added before it rolls them
+    afterRenderEffect(() => {
+      this.syncScene();
+      const faces = this.rolledFaces();
+      if (faces !== this.animatedFaces) {
+        this.animatedFaces = faces;
+        untracked(() => this.scene()?.roll(faces, this.staggerDelay(), ROLL_DURATION));
+      }
+    });
   }
 
   ngAfterViewInit() {
-    if (this.canvas) {
-      this.loadScene(this.canvas.nativeElement);
+    const canvas = this.canvas()?.nativeElement;
+    if (canvas) {
+      // Outside the zone, otherwise each animation frame would check the whole page
+      this.zone.runOutsideAngular(() => this.loadScene(canvas));
     }
-  }
-
-  ngAfterViewChecked() {
-    this.syncScene();
   }
 
   ngOnDestroy() {
@@ -110,18 +139,15 @@ export class DiceRollComponent implements OnInit, AfterViewInit, AfterViewChecke
   private async loadScene(canvas: HTMLCanvasElement): Promise<void> {
     try {
       const { DiceScene } = await import('./dice-scene');
-      // Outside the zone, otherwise each animation frame would check the whole page
-      const scene = await this.zone.runOutsideAngular(() => DiceScene.create(canvas, () => this.zone.run(() => this.useFlatDice())));
+      const scene = await DiceScene.create(canvas, () => this.useFlatDice());
       if (this.destroyed) {
         scene.dispose();
         return;
       }
-      this.scene = scene;
-      this.syncScene();
+      this.scene.set(scene);
+      this.mode.set('3d');
       this.resizeObserver = new ResizeObserver(() => this.syncScene());
       this.resizeObserver.observe(canvas);
-      this.mode = '3d';
-      this.cdr.markForCheck();
     } catch (error) {
       console.warn('3D dice are not available', error);
       this.useFlatDice();
@@ -129,21 +155,19 @@ export class DiceRollComponent implements OnInit, AfterViewInit, AfterViewChecke
   }
 
   private syncScene(): void {
-    const buttons = this.diceButtons?.toArray() ?? [];
-    this.zone.runOutsideAngular(() =>
-      this.scene?.sync(buttons.map((button, i) => ({ dice: this.results[i].dice, element: button.nativeElement }))));
+    const results = this.results();
+    this.scene()?.sync(this.diceButtons().map((button, i) => ({ dice: results[i].dice, element: button.nativeElement })));
   }
 
   private useFlatDice(): void {
     this.disposeScene();
-    this.mode = '2d';
-    this.cdr.markForCheck();
+    this.mode.set('2d');
   }
 
   private disposeScene(): void {
     this.resizeObserver?.disconnect();
-    this.scene?.dispose();
-    this.scene = undefined;
+    this.scene()?.dispose();
+    this.scene.set(undefined);
   }
 
   getColorClass(color?: EDiceColor): { [key in EDiceColor]?: boolean } | undefined {
@@ -154,110 +178,67 @@ export class DiceRollComponent implements OnInit, AfterViewInit, AfterViewChecke
   }
 
   getDiceNumberById(id: string): number {
-    return this.dices.filter(e => e.id === id).length;
+    return this.results().filter(r => r.dice.id === id).length;
   }
 
   isDiceRolling(index: number): boolean {
-    return this.rolling && index >= this.stoppedDice;
+    return this.rolling() && index >= this.stoppedDice();
   }
 
   rollDices(): void {
-    if (this.rolling || !this.dices.length || this.mode === 'loading') {
+    if (this.rolling() || !this.results().length || this.mode() === 'loading') {
       return;
     }
-    // Dice added since the last frame are not in the scene yet
-    this.cdr.detectChanges();
-    this.syncScene();
-    this.totals = [];
-    this.rollCount++;
+    this.rollCount.update(count => count + 1);
 
-    const finalFaces = this.getRandomFaces(this.dices);
+    const finalFaces = this.results().map(r => getRandomFace(r.dice));
     if (prefersReducedMotion()) {
-      this.results = finalFaces;
-      this.computeTotals();
+      this.results.set(finalFaces);
       return;
     }
 
-    this.rolling = true;
-    this.stoppedDice = 0;
-    this.staggerDelay = Math.min(MAX_STAGGER_DELAY, MAX_TOTAL_STAGGER / finalFaces.length);
+    const staggerDelay = Math.min(MAX_STAGGER_DELAY, MAX_TOTAL_STAGGER / finalFaces.length);
     // Dice stay blank while they roll: changing faces would flicker
-    const blankFaces = this.dices.map(d => this.getBlankFace(d));
-    this.results = blankFaces;
-    this.zone.runOutsideAngular(() => this.scene?.roll(finalFaces, this.staggerDelay, ROLL_DURATION));
+    const blankFaces = finalFaces.map(face => getBlankFace(face.dice));
+    this.rolling.set(true);
+    this.stoppedDice.set(0);
+    this.staggerDelay.set(staggerDelay);
+    this.results.set(blankFaces);
+    this.rolledFaces.set(finalFaces);
     const start = performance.now();
     this.rollInterval = setInterval(() => {
       // Dice stop one after the other, each when its own animation ends
       const elapsed = performance.now() - start - ROLL_DURATION;
-      const stoppedDice = elapsed < 0 ? 0 : Math.min(finalFaces.length, Math.floor(elapsed / this.staggerDelay) + 1);
-      if (stoppedDice === this.stoppedDice) {
+      const stoppedDice = elapsed < 0 ? 0 : Math.min(finalFaces.length, Math.floor(elapsed / staggerDelay) + 1);
+      if (stoppedDice === this.stoppedDice()) {
         return;
       }
-      this.stoppedDice = stoppedDice;
-      this.results = blankFaces.map((face, i) => i < stoppedDice ? finalFaces[i] : face);
-      if (this.stoppedDice === finalFaces.length) {
+      this.stoppedDice.set(stoppedDice);
+      this.results.set(blankFaces.map((face, i) => i < stoppedDice ? finalFaces[i] : face));
+      if (stoppedDice === finalFaces.length) {
         clearInterval(this.rollInterval);
-        this.rolling = false;
-        this.computeTotals();
+        this.rolling.set(false);
       }
-      this.cdr.markForCheck();
     }, STOP_CHECK_INTERVAL);
   }
 
-  private computeTotals(): void {
-    const symbols = this.results.flatMap(r => r.symbols);
-    const count = (symbol: EDiceSymbol) => symbols.filter(s => s === symbol).length;
-    this.totals = OPPOSITES
-      .map(({ good, goodLabel, bad, badLabel }) => {
-        const delta = count(good) - count(bad);
-        return delta > 0
-          ? { symbol: good, label: goodLabel, count: delta, good: true }
-          : { symbol: bad, label: badLabel, count: -delta, good: false };
-      })
-      .filter(total => total.count > 0);
-  }
-
-  private getBlankFace(dice: IDice): RolledFace {
-    return { symbols: [], color: dice.color, dice, faceIndex: 0 };
-  }
-
-  private getRandomFaces(dices: IDice[]): RolledFace[] {
-    return dices.map(dice => {
-      const faceIndex = Math.floor(Math.random() * dice.faces.length);
-      return {
-        ...dice.faces[faceIndex],
-        faceIndex,
-        color: dice.color,
-        dice
-      };
+  addDice(d: IDice): void {
+    const face = getBlankFace({ ...d });
+    this.results.update(results => {
+      const nextIndex = results.findIndex(r => r.dice.order > d.order);
+      const index = nextIndex < 0 ? results.length : nextIndex;
+      return [...results.slice(0, index), face, ...results.slice(index)];
     });
   }
 
-  addDice(d: IDice): void {
-    const dice = { ...d };
-    // The dice stay sorted, so that each group remains together
-    const nextIndex = this.dices.findIndex(other => other.order > dice.order);
-    const index = nextIndex < 0 ? this.dices.length : nextIndex;
-    this.dices.splice(index, 0, dice);
-    this.results.splice(index, 0, this.getBlankFace(dice));
-  }
-
   removeDice(index: number): void {
-    if (this.rolling) {
+    if (this.rolling()) {
       return;
     }
-    this.dices.splice(index, 1);
-    this.results = this.results.filter((_, i) => i !== index);
-    this.computeTotals();
-  }
-
-  private setDefaultDices(): void {
-    // The same dice constant can be passed several times: copy it so each dice is unique
-    this.dices = this.data.dices.map(d => ({ ...d })).sort((a, b) => a.order - b.order);
+    this.results.update(results => results.filter((_, i) => i !== index));
   }
 
   closeDialog(): void {
-    this.dialogRef.close(this.rollCount);
+    this.dialogRef.close(this.rollCount());
   }
 }
-
