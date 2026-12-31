@@ -6,7 +6,7 @@ import { read, utils, writeFile } from 'xlsx';
 import { ICharacteristic, IDice, ISkill } from '../../interfaces';
 import { DiceRollComponent } from '../dice-roll/dice-roll.component';
 import { defaultSkills } from './constants';
-import { ECharacteristic, EControlName } from 'src/app/enums';
+import { ECharacteristic, EControlName } from '../../enums';
 import { GreenDice, YellowDice } from '../dice-roll/constants';
 import { CharacteristicBuilderComponent } from '../characteristic-builder/characteristic-builder.component';
 import { uniqBy } from 'lodash';

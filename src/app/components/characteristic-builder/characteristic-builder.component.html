@@ -14,7 +14,7 @@
             </div>
           }
           <div class="flex items-center ml-1 characteristic-label">
-            {{ 'enum.characteristic.' + nameCtrls?.[i]?.value | translate }}
+            {{ 'enum.characteristic.' + $safeNavigationMigration(nameCtrls?.[i]?.value) | translate }}
           </div>
         </div>
       }
