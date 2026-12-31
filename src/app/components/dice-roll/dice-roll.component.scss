@@ -1,6 +1,6 @@
-/* The shadows thicken the thin outlines of some symbols */
 .total-symbol {
-    filter: invert(1) drop-shadow(0 0 0.5px #fff) drop-shadow(0 0 0.5px #fff);
+    background-color: currentColor;
+    mask-size: 100% 100%;
 }
 
 .dice-bounce {
@@ -17,6 +17,15 @@
 
 .dice-symbol {
     animation: dice-symbol-in 250ms ease-out;
+}
+
+/* Same symbol colors as the 3D dice */
+.green,
+.purple,
+.red {
+    .dice-symbol {
+        filter: invert(1);
+    }
 }
 
 @keyframes dice-bounce {

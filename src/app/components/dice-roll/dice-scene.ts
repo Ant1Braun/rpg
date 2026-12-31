@@ -71,7 +71,7 @@ export class DiceScene {
     static async create(canvas: HTMLCanvasElement, onContextLost: () => void): Promise<DiceScene> {
         const symbols = await Promise.all(Object.values(EDiceSymbol).map(async symbol => {
             const image = new Image();
-            image.src = `assets/icons/${symbol}.png`;
+            image.src = `assets/icons/${symbol}.svg`;
             await image.decode();
             return [symbol, image] as const;
         }));
@@ -265,9 +265,7 @@ export class DiceScene {
             return;
         }
         const { canvas, context } = createCanvas(TEXTURE_SIZE);
-        // Several shifted copies thicken the thin outlines, unreadable at this size otherwise
-        [[0, 0], [-3, 0], [3, 0], [0, -3], [0, 3]].forEach(([dx, dy]) =>
-            context.drawImage(image, 6 + dx, 6 + dy, TEXTURE_SIZE - 12, TEXTURE_SIZE - 12));
+        context.drawImage(image, 0, 0, TEXTURE_SIZE, TEXTURE_SIZE);
         context.globalCompositeOperation = 'source-in';
         context.fillStyle = color;
         context.fillRect(0, 0, TEXTURE_SIZE, TEXTURE_SIZE);

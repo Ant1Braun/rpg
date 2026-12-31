@@ -71,15 +71,13 @@ const SOLIDS: Record<number, ISolid> = {
         <polygon [attr.points]="facet.points" [attr.fill]="facet.light < 0 ? '#000' : '#fff'" [attr.fill-opacity]="abs(facet.light)"
           stroke="#fff" stroke-opacity="0.45" stroke-width="2" stroke-linejoin="round" />
       }
-      <image [attr.href]="'assets/icons/' + dice().defaultSymbol + '.png'" [class]="colors().symbol === '#ffffff' ? 'light' : 'dark'"
+      <image [attr.href]="'assets/icons/' + dice().defaultSymbol + '.svg'" [class.light]="colors().symbol === '#ffffff'"
         [attr.x]="solid().symbol.x - solid().symbol.size / 2" [attr.y]="solid().symbol.y - solid().symbol.size / 2"
         [attr.width]="solid().symbol.size" [attr.height]="solid().symbol.size" />
     </svg>
   `,
-  // The shadows thicken the thin outlines of some symbols
   styles: `
-    .dark { filter: drop-shadow(0 0 1px #000); }
-    .light { filter: invert(1) drop-shadow(0 0 1px #fff); }
+    .light { filter: invert(1); }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush
 })

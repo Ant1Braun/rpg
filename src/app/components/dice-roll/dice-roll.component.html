@@ -9,7 +9,8 @@
       @for (total of totals(); track total.symbol) {
         <div class="flex items-center gap-2 h-12 px-3 rounded-full border-2 bg-zinc-800"
           [class]="total.good ? 'border-emerald-500' : 'border-red-500'">
-          <img class="h-7 total-symbol" alt="" src="{{ 'assets/icons/' + total.symbol + '.png' }}" />
+          <span class="size-7 total-symbol" [class]="total.good ? 'text-emerald-300' : 'text-red-300'"
+            [style.mask-image]="'url(assets/icons/' + total.symbol + '.svg)'"></span>
           <span class="text-xl font-medium">{{ total.count }}</span>
           <span>{{ 'dice_roll.' + total.label | translate }}</span>
         </div>
@@ -34,7 +35,7 @@
               [disabled]="rolling()" [matTooltip]="'dice_roll.remove_dice' | translate" [attr.aria-label]="'dice_roll.remove_dice' | translate"
               (click)="removeDice(i)">
               @for (s of r.symbols; track $index) {
-                <img class="h-[25px] dice-symbol" alt="" src="{{ 'assets/icons/' + s + '.png' }}" />
+                <img class="h-[25px] dice-symbol" alt="" src="{{ 'assets/icons/' + s + '.svg' }}" />
               }
             </button>
           </div>
