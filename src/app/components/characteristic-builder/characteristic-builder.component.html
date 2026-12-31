@@ -1,8 +1,8 @@
 <div class="p-4 flex flex-col gap-3 text-zinc-100">
   <h2 class="m-0!">{{ 'title.characteristics' | translate }}</h2>
-  @for (group of data.groups; track group) {
-    @let name = group.value.name;
-    @let level = group.value.level;
+  @for (characteristic of data.characteristics; track characteristic) {
+    @let name = characteristic.name().value();
+    @let level = characteristic.level().value();
     @let style = getStyle(name);
     <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 p-3 rounded-xl border-l-4 bg-white/5" [style.border-color]="style.color">
       <div class="flex items-center gap-3 text-lg">
@@ -14,7 +14,7 @@
           <button type="button" class="size-10 rounded-lg border-2 font-medium cursor-pointer transition-colors"
             [class]="value <= level ? 'text-zinc-900' : 'text-zinc-300 hover:bg-white/15'"
             [style.border-color]="value <= level ? style.color : '#52525b'" [style.background-color]="value <= level ? style.color : null"
-            [attr.aria-pressed]="value === level" (click)="setLevel(group, value)">
+            [attr.aria-pressed]="value === level" (click)="characteristic.level().value.set(value)">
             {{ value }}
           </button>
         }
