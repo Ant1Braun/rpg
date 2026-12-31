@@ -1,77 +1,32 @@
-<div class="h-[90vh] p-2 flex flex-col justify-between">
-  <div class="flex flex-col justify-between h-full">
-    <div class="flex flex-col justify-between">
-      <h3 class="mb-0!">{{ 'dice_roll.results' | translate }}</h3>
-      <div class="flex items-center flex-wrap">
-        @if (advantageLength > 0) {
-          @for (i of [].constructor(advantageLength); track i) {
-            <div class="flex items-center justify-center size-[50px] rounded-[10px] overflow-hidden"
-              [matTooltip]="'dice_roll.advantage' | translate">
-              <img class="h-[35px]" src="{{ 'assets/icons/' + EDiceSymbol.advantage + '.png' }}" />
-            </div>
-          }
-        }
-        @if (advantageLength < 0) {
-          @for (i of [].constructor(-advantageLength); track i) {
-            <div class="flex items-center justify-center size-[50px] rounded-[10px] overflow-hidden"
-              [matTooltip]="'dice_roll.disadvantage' | translate">
-              <img class="h-[35px]" src="{{ 'assets/icons/' + EDiceSymbol.disadvantage + '.png' }}" />
-            </div>
-          }
-        }
-        @if (successLength > 0) {
-          @for (i of [].constructor(successLength); track i) {
-            <div class="flex items-center justify-center size-[50px] rounded-[10px] overflow-hidden"
-              [matTooltip]="'dice_roll.success' | translate">
-              <img class="h-[35px]" src="{{ 'assets/icons/' + EDiceSymbol.success + '.png' }}" />
-            </div>
-          }
-        }
-        @if (successLength < 0) {
-          @for (i of [].constructor(-successLength); track i) {
-            <div class="flex items-center justify-center size-[50px] rounded-[10px] overflow-hidden"
-              [matTooltip]="'dice_roll.fail' | translate">
-              <img class="h-[35px]" src="{{ 'assets/icons/' + EDiceSymbol.fail + '.png' }}" />
-            </div>
-          }
-        }
-        @if (criticalLength > 0) {
-          @for (i of [].constructor(criticalLength); track i) {
-            <div class="flex items-center justify-center size-[50px] rounded-[10px] overflow-hidden"
-              [matTooltip]="'dice_roll.critical_success' | translate">
-              <img class="h-[35px]" src="{{ 'assets/icons/' + EDiceSymbol.critical + '.png' }}" />
-            </div>
-          }
-        }
-        @if (criticalLength < 0) {
-          @for (i of [].constructor(-criticalLength); track i) {
-            <div class="flex items-center justify-center size-[50px] rounded-[10px] overflow-hidden"
-              [matTooltip]="'dice_roll.critical_fail' | translate">
-              <img class="h-[35px]" src="{{ 'assets/icons/' + EDiceSymbol.anti_critical + '.png' }}" />
-            </div>
-          }
-        }
-        @if (positiveLength > 0) {
-          @for (i of [].constructor(positiveLength); track i) {
-            <div class="flex items-center justify-center size-[50px] rounded-[10px] overflow-hidden"
-              [matTooltip]="'dice_roll.critical_success' | translate">
-              <img class="h-[35px]" src="{{ 'assets/icons/' + EDiceSymbol.positive + '.png' }}" />
-            </div>
-          }
-        }
-        @if (positiveLength < 0) {
-          @for (i of [].constructor(-positiveLength); track i) {
-            <div class="flex items-center justify-center size-[50px] rounded-[10px] overflow-hidden"
-              [matTooltip]="'dice_roll.critical_fail' | translate">
-              <img class="h-[35px]" src="{{ 'assets/icons/' + EDiceSymbol.negative + '.png' }}" />
-            </div>
-          }
-        }
-      </div>
-    </div>
-    <div class="flex flex-col">
-      <div class="flex items-center flex-wrap">
-        @for (r of results; track r.die; let i = $index) {
+<div class="h-[min(90vh,720px)] p-4 flex flex-col gap-3 text-zinc-100">
+  <h2 class="m-0! first-letter:uppercase">{{ data.name || ('dice_roll.results' | translate) }}</h2>
+
+  <!-- Always as tall as the results, two rows on a phone, so that the dice do not move when they appear -->
+  <div class="shrink-0 flex items-center content-center justify-center flex-wrap gap-2 min-h-26 md:min-h-12" aria-live="polite">
+    @if (rollCount === 0) {
+      <span class="text-center text-zinc-400">{{ 'dice_roll.hint' | translate }}</span>
+    } @else if (!rolling) {
+      @for (total of totals; track total.symbol) {
+        <div class="flex items-center gap-2 h-12 px-3 rounded-full border-2 bg-zinc-800"
+          [class]="total.good ? 'border-emerald-500' : 'border-red-500'">
+          <img class="h-7 total-symbol" alt="" src="{{ 'assets/icons/' + total.symbol + '.png' }}" />
+          <span class="text-xl font-medium">{{ total.count }}</span>
+          <span>{{ 'dice_roll.' + total.label | translate }}</span>
+        </div>
+      } @empty {
+        <span class="text-zinc-400">{{ 'dice_roll.nothing' | translate }}</span>
+      }
+    }
+  </div>
+
+  <div class="flex-1 min-h-0 overflow-y-auto rounded-2xl bg-[#46535f] inset-shadow-sm inset-shadow-black/50">
+    <!-- The space above the dice leaves room for the bounces -->
+    <div class="relative min-h-full pt-16 pb-6 px-2 flex flex-wrap items-center justify-center content-center">
+      @if (mode !== '2d') {
+        <canvas #canvas class="absolute inset-0 w-full h-full z-3 pointer-events-none" aria-hidden="true"></canvas>
+      }
+      @for (r of results; track r.die; let i = $index) {
+        @if (mode === '2d') {
           <div class="flex items-center flex-wrap z-2" [class.die-bounce]="isDieRolling(i)" [style.animation-delay.ms]="i * staggerDelay">
             <button type="button" class="flex items-center justify-center size-[50px] m-1 rounded-[10px] overflow-hidden cursor-pointer enabled:hover:opacity-70 disabled:cursor-default" [ngClass]="getColorClass(r.color)"
               [class.die-spin]="isDieRolling(i)" [class.die-pop]="rollCount > 0 && !isDieRolling(i)"
@@ -79,29 +34,36 @@
               [disabled]="rolling" [matTooltip]="'dice_roll.remove_dice' | translate" [attr.aria-label]="'dice_roll.remove_dice' | translate"
               (click)="removeDice(i)">
               @for (s of r.symbols; track $index) {
-                <img class="h-[25px] die-symbol" src="{{ 'assets/icons/' + s + '.png' }}" />
+                <img class="h-[25px] die-symbol" alt="" src="{{ 'assets/icons/' + s + '.png' }}" />
               }
             </button>
           </div>
+        } @else {
+          <button #dieButton type="button" class="size-20 m-1 rounded-[10px] cursor-pointer enabled:hover:bg-white/15 disabled:cursor-default"
+            [disabled]="rolling" [matTooltip]="'dice_roll.remove_dice' | translate" [attr.aria-label]="'dice_roll.remove_dice' | translate"
+            (click)="removeDice(i)"></button>
         }
-      </div>
-      <div class="flex flex-wrap mt-4">
-        @for (d of defaultDices; track d.id) {
-          <button class="m-2" matMiniFab aria-label="Add a dice"
-            [matBadge]="getDiceNumberById(d.id)" [matBadgeHidden]="getDiceNumberById(d.id) < 1"
-            [ngClass]="d.color" [disabled]="rolling" (click)="addDice(d)">
-            <img class="w-[26px]" src="{{ 'assets/icons/' + d.defaultSymbol + '.png' }}" />
-          </button>
-        }
-      </div>
-      <div class="flex justify-end mt-4 mb-2">
-        <button (click)="closeDialog()" class="w-full mx-2" matButton="filled">
-          {{ 'dice_roll.back' | translate }}
-        </button>
-        <button (click)="rollDices()" class="w-full mx-2" matButton="filled" color="primary" [disabled]="rolling || !dices.length">
-          {{ 'dice_roll.roll' | translate }}
-        </button>
-      </div>
+      }
     </div>
+  </div>
+
+  <div class="shrink-0 flex flex-wrap justify-center gap-x-3 gap-y-2" role="group" [attr.aria-label]="'dice_roll.add_dice' | translate">
+    @for (d of defaultDices; track d.id) {
+      <button type="button" class="size-12 rounded-lg cursor-pointer transition-transform enabled:hover:scale-110 enabled:active:scale-95 disabled:cursor-default disabled:opacity-50"
+        [matBadge]="getDiceNumberById(d.id)" [matBadgeHidden]="getDiceNumberById(d.id) < 1"
+        [matTooltip]="'dice_roll.add.' + d.color | translate" [attr.aria-label]="'dice_roll.add.' + d.color | translate"
+        [disabled]="rolling" (click)="addDice(d)">
+        <app-die-icon class="block size-full" [die]="d" />
+      </button>
+    }
+  </div>
+
+  <div class="shrink-0 flex gap-3">
+    <button (click)="closeDialog()" matButton="outlined">
+      {{ 'dice_roll.back' | translate }}
+    </button>
+    <button (click)="rollDices()" class="grow" matButton="filled" color="primary" [disabled]="rolling || !dices.length || mode === 'loading'">
+      {{ 'dice_roll.roll' | translate }}
+    </button>
   </div>
 </div>

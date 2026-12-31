@@ -1,6 +1,5 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Inject, OnDestroy, OnInit } from '@angular/core';
+import { AfterViewChecked, AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, Inject, NgZone, OnDestroy, OnInit, QueryList, ViewChild, ViewChildren } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { flatten } from 'lodash';
 import { EDiceColor, EDiceSymbol } from '../../enums';
 import { IDice, IFace } from '../../interfaces';
 import { WhiteDice, RedDice, PurpleDice, BlueDice, GreenDice, YellowDice, OrangeDice } from './constants';
@@ -9,14 +8,35 @@ import { CommonModule } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { MatTooltip } from '@angular/material/tooltip';
 import { MatButtonModule } from '@angular/material/button';
+import { DieIconComponent } from './die-icon.component';
+import type { DiceScene } from './dice-scene';
 
 // The die gives each result a stable identity for the template to track
-type RolledFace = IFace & { die: IDice };
+type RolledFace = IFace & { die: IDice, faceIndex: number };
+
+interface ITotal {
+  symbol: EDiceSymbol;
+  label: string;
+  count: number;
+  good: boolean;
+}
+
+/** Symbols that cancel each other, with the translation key of their name */
+const OPPOSITES = [
+  { good: EDiceSymbol.success, goodLabel: 'success', bad: EDiceSymbol.fail, badLabel: 'fail' },
+  { good: EDiceSymbol.advantage, goodLabel: 'advantage', bad: EDiceSymbol.disadvantage, badLabel: 'disadvantage' },
+  { good: EDiceSymbol.critical, goodLabel: 'critical_success', bad: EDiceSymbol.anti_critical, badLabel: 'critical_fail' },
+  { good: EDiceSymbol.positive, goodLabel: 'positive', bad: EDiceSymbol.negative, badLabel: 'negative' }
+];
 
 const ROLL_DURATION = 1230;
 const STOP_CHECK_INTERVAL = 40;
 const MAX_STAGGER_DELAY = 80;
 const MAX_TOTAL_STAGGER = 600;
+
+function prefersReducedMotion(): boolean {
+  return matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
 
 const defaultDices: IDice[] = [
   WhiteDice,
@@ -38,29 +58,33 @@ const defaultDices: IDice[] = [
       TranslatePipe,
       MatBadge,
       MatTooltip,
-      MatButtonModule
+      MatButtonModule,
+      DieIconComponent
     ]
 })
-export class DiceRollComponent implements OnInit, OnDestroy {
+export class DiceRollComponent implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy {
+  @ViewChild('canvas') canvas?: ElementRef<HTMLCanvasElement>;
+  @ViewChildren('dieButton') dieButtons?: QueryList<ElementRef<HTMLElement>>;
   results: RolledFace[] = [];
   dices: IDice[] = [];
   defaultDices = defaultDices.sort((a, b) => a.order - b.order);
   rollCount = 0;
-  advantageLength = 0;
-  successLength = 0;
-  criticalLength = 0;
-  positiveLength = 0;
+  totals: ITotal[] = [];
   rolling = false;
   staggerDelay = 0;
-  readonly EDiceSymbol = EDiceSymbol;
-  readonly EDiceColor = EDiceColor;
+  /** The flat dice are used without WebGL, or when the user asks for less motion */
+  mode: 'loading' | '3d' | '2d' = prefersReducedMotion() ? '2d' : 'loading';
   private stoppedDice = 0;
+  private scene?: DiceScene;
+  private resizeObserver?: ResizeObserver;
+  private destroyed = false;
   private rollInterval?: ReturnType<typeof setInterval>;
 
   constructor(
-    @Inject(MAT_DIALOG_DATA) private data: { dices: IDice[] },
+    @Inject(MAT_DIALOG_DATA) public data: { dices: IDice[], name?: string },
     private dialogRef: MatDialogRef<DiceRollComponent>,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private zone: NgZone
   ) {
     this.dialogRef.disableClose = true;
   }
@@ -70,8 +94,59 @@ export class DiceRollComponent implements OnInit, OnDestroy {
     this.results = this.dices.map(d => this.getBlankFace(d));
   }
 
+  ngAfterViewInit() {
+    if (this.canvas) {
+      this.loadScene(this.canvas.nativeElement);
+    }
+  }
+
+  ngAfterViewChecked() {
+    this.syncScene();
+  }
+
   ngOnDestroy() {
+    this.destroyed = true;
     clearInterval(this.rollInterval);
+    this.disposeScene();
+  }
+
+  private async loadScene(canvas: HTMLCanvasElement): Promise<void> {
+    try {
+      const { DiceScene } = await import('./dice-scene');
+      // Outside the zone, otherwise each animation frame would check the whole page
+      const scene = await this.zone.runOutsideAngular(() => DiceScene.create(canvas, () => this.zone.run(() => this.useFlatDice())));
+      if (this.destroyed) {
+        scene.dispose();
+        return;
+      }
+      this.scene = scene;
+      this.syncScene();
+      this.resizeObserver = new ResizeObserver(() => this.syncScene());
+      this.resizeObserver.observe(canvas);
+      this.mode = '3d';
+      this.cdr.markForCheck();
+    } catch (error) {
+      console.warn('3D dice are not available', error);
+      this.useFlatDice();
+    }
+  }
+
+  private syncScene(): void {
+    const buttons = this.dieButtons?.toArray() ?? [];
+    this.zone.runOutsideAngular(() =>
+      this.scene?.sync(buttons.map((button, i) => ({ die: this.results[i].die, element: button.nativeElement }))));
+  }
+
+  private useFlatDice(): void {
+    this.disposeScene();
+    this.mode = '2d';
+    this.cdr.markForCheck();
+  }
+
+  private disposeScene(): void {
+    this.resizeObserver?.disconnect();
+    this.scene?.dispose();
+    this.scene = undefined;
   }
 
   getColorClass(color?: EDiceColor): { [key in EDiceColor]?: boolean } | undefined {
@@ -90,20 +165,17 @@ export class DiceRollComponent implements OnInit, OnDestroy {
   }
 
   rollDices(): void {
-    if (this.rolling || !this.dices.length) {
+    if (this.rolling || !this.dices.length || this.mode === 'loading') {
       return;
     }
-    this.advantageLength = 0;
-    this.successLength = 0;
-    this.criticalLength = 0;
-    this.positiveLength = 0;
+    this.totals = [];
     this.rollCount++;
 
     this.dices.sort((a, b) => a.order - b.order);
     const finalFaces = this.getRandomFaces(this.dices);
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (prefersReducedMotion()) {
       this.results = finalFaces;
-      this.computeDelta();
+      this.computeTotals();
       return;
     }
 
@@ -113,9 +185,10 @@ export class DiceRollComponent implements OnInit, OnDestroy {
     // Dice stay blank while they roll: changing faces would flicker
     const blankFaces = this.dices.map(d => this.getBlankFace(d));
     this.results = blankFaces;
+    this.zone.runOutsideAngular(() => this.scene?.roll(finalFaces, this.staggerDelay, ROLL_DURATION));
     const start = performance.now();
     this.rollInterval = setInterval(() => {
-      // Dice stop one after the other, each when its own CSS animation ends
+      // Dice stop one after the other, each when its own animation ends
       const elapsed = performance.now() - start - ROLL_DURATION;
       const stoppedDice = elapsed < 0 ? 0 : Math.min(finalFaces.length, Math.floor(elapsed / this.staggerDelay) + 1);
       if (stoppedDice === this.stoppedDice) {
@@ -126,32 +199,35 @@ export class DiceRollComponent implements OnInit, OnDestroy {
       if (this.stoppedDice === finalFaces.length) {
         clearInterval(this.rollInterval);
         this.rolling = false;
-        this.computeDelta();
+        this.computeTotals();
       }
       this.cdr.markForCheck();
     }, STOP_CHECK_INTERVAL);
   }
 
-  computeDelta(): void {
-    this.advantageLength = flatten(this.results?.map(r => r.symbols)).filter((s: EDiceSymbol) => s === EDiceSymbol.advantage)?.length
-      - flatten(this.results?.map(r => r.symbols)).filter((s: EDiceSymbol) => s === EDiceSymbol.disadvantage)?.length;
-    this.successLength = flatten(this.results?.map(r => r.symbols)).filter((s: EDiceSymbol) => s === EDiceSymbol.success)?.length
-      - flatten(this.results?.map(r => r.symbols)).filter((s: EDiceSymbol) => s === EDiceSymbol.fail)?.length;
-    this.criticalLength = flatten(this.results?.map(r => r.symbols)).filter((s: EDiceSymbol) => s === EDiceSymbol.critical)?.length
-      - flatten(this.results?.map(r => r.symbols)).filter((s: EDiceSymbol) => s === EDiceSymbol.anti_critical)?.length;
-    this.positiveLength = flatten(this.results?.map(r => r.symbols)).filter((s: EDiceSymbol) => s === EDiceSymbol.positive)?.length
-      - flatten(this.results?.map(r => r.symbols)).filter((s: EDiceSymbol) => s === EDiceSymbol.negative)?.length;
+  private computeTotals(): void {
+    const symbols = this.results.flatMap(r => r.symbols);
+    const count = (symbol: EDiceSymbol) => symbols.filter(s => s === symbol).length;
+    this.totals = OPPOSITES
+      .map(({ good, goodLabel, bad, badLabel }) => {
+        const delta = count(good) - count(bad);
+        return delta > 0
+          ? { symbol: good, label: goodLabel, count: delta, good: true }
+          : { symbol: bad, label: badLabel, count: -delta, good: false };
+      })
+      .filter(total => total.count > 0);
   }
 
   private getBlankFace(die: IDice): RolledFace {
-    return { symbols: [], color: die.color, die };
+    return { symbols: [], color: die.color, die, faceIndex: 0 };
   }
 
   private getRandomFaces(dices: IDice[]): RolledFace[] {
     return dices.map(dice => {
-      const face = dice.faces[Math.floor(Math.random() * dice.faces.length)];
+      const faceIndex = Math.floor(Math.random() * dice.faces.length);
       return {
-        ...face,
+        ...dice.faces[faceIndex],
+        faceIndex,
         color: dice.color,
         die: dice
       };
@@ -170,7 +246,7 @@ export class DiceRollComponent implements OnInit, OnDestroy {
     }
     this.dices.splice(index, 1);
     this.results = this.results.filter((_, i) => i !== index);
-    this.computeDelta();
+    this.computeTotals();
   }
 
   private setDefaultDices(): void {

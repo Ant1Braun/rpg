@@ -260,8 +260,9 @@ export class SkillBuilderComponent implements OnInit, OnDestroy {
       return;
     }
     const dialogRef = this.dialog.open(DiceRollComponent, {
-      data: { dices },
-      panelClass: 'modal'
+      data: { dices, name: this.getSkillNameCtrl(skillGroup).value },
+      width: '760px',
+      maxWidth: '95vw'
     });
     if (!this.autoPexCtrl.value) {
       return;
