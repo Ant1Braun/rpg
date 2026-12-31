@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, ChangeDetectorRef, Component, HostListener, On
 import { FormArray, FormBuilder, FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { Subject, first, take, takeUntil } from 'rxjs';
-import { read, utils, writeFile } from 'xlsx';
 import { ICharacteristic, IDice, ISkill } from '../../interfaces';
 import { DiceRollComponent } from '../dice-roll/dice-roll.component';
 import { defaultSkills } from './constants';
@@ -162,7 +161,8 @@ export class SkillBuilderComponent implements OnInit, OnDestroy {
     const fileName = file.name?.split('.')?.shift();
     this.fileNameCtrl.setValue(fileName);
     const reader = new FileReader();
-    reader.onload = (e: any) => {
+    reader.onload = async (e: any) => {
+      const { read, utils } = await import('xlsx');
       const wb = read(e.target.result);
       const sheets = wb.SheetNames;
 
@@ -207,7 +207,8 @@ export class SkillBuilderComponent implements OnInit, OnDestroy {
     this.getFormGroupsFromCharacteristics(newCharacteristics).forEach(group => this.characteristicsArray.push(group));
   }
 
-  onExportClicked(): void {
+  async onExportClicked(): Promise<void> {
+    const { utils, writeFile } = await import('xlsx');
     const headings = [[
       EControlName.NAME,
       EControlName.LEVEL,
@@ -240,7 +241,7 @@ export class SkillBuilderComponent implements OnInit, OnDestroy {
     if (!control) {
       return;
     }
-    control.patchValue(control.value + change);
+    control.patchValue(this.clampSkillLevel(control.value + change));
     if (control.pristine) {
       control.markAsDirty();
     }
@@ -254,7 +255,7 @@ export class SkillBuilderComponent implements OnInit, OnDestroy {
     const skillLevelCtrl = this.getSkillLevelCtrl(skillGroup);
     const skillCharacteristic = this.getSkillCharacteristicCtrl(skillGroup).value;
     const characteristicLevel = this.characteristicsArray.controls.find(group => group.get(EControlName.NAME)?.value === skillCharacteristic)?.get(EControlName.LEVEL)?.value;
-    const dices = this.getDices(skillLevelCtrl.value, characteristicLevel);
+    const dices = this.getDices(this.clampSkillLevel(skillLevelCtrl.value), characteristicLevel);
     if (!dices) {
       return;
     }
@@ -268,17 +269,16 @@ export class SkillBuilderComponent implements OnInit, OnDestroy {
     const closed$ = new Subject<void>();
     dialogRef.backdropClick().pipe(take(1), takeUntil(closed$)).subscribe(() => dialogRef.componentInstance.closeDialog());
     dialogRef.afterClosed().pipe(first()).subscribe((rollCount: number) => {
-      const newLevel = skillLevelCtrl.value + rollCount;
       if (skillLevelCtrl.value !== this.maxSkillLevel) {
-        if (newLevel > this.maxSkillLevel) {
-          skillLevelCtrl.setValue(this.maxSkillLevel);
-        } else {
-          skillLevelCtrl.setValue(newLevel);
-        }
+        skillLevelCtrl.setValue(this.clampSkillLevel(skillLevelCtrl.value + rollCount));
       }
       closed$.next();
       closed$.complete();
     });
+  }
+
+  private clampSkillLevel(level: number): number {
+    return Math.min(this.maxSkillLevel, Math.max(this.minSkillLevel, level));
   }
 
   private getDices(skillLevel: number, characteristicLevel: number): IDice[] {

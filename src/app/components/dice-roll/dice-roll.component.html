@@ -71,15 +71,17 @@
     </div>
     <div class="flex flex-col">
       <div class="flex items-center flex-wrap">
-        <!-- TODO: REMOVE DICE ON CLICK -->
-        @for (r of results; track r) {
-          <div class="flex items-center flex-wrap z-2" [@bounceDice]="rollState">
-            <div class="flex items-center justify-center size-[50px] m-1 rounded-[10px] overflow-hidden" [ngClass]="getColorClass(r.color)"
-              [@rotateDice]="rollState">
-              @for (s of r.symbols; track s) {
-                <img class="h-[25px]" src="{{ 'assets/icons/' + s + '.png' }}" />
+        @for (r of results; track r.die; let i = $index) {
+          <div class="flex items-center flex-wrap z-2" [class.die-bounce]="isDieRolling(i)" [style.animation-delay.ms]="i * staggerDelay">
+            <button type="button" class="flex items-center justify-center size-[50px] m-1 rounded-[10px] overflow-hidden cursor-pointer enabled:hover:opacity-70 disabled:cursor-default" [ngClass]="getColorClass(r.color)"
+              [class.die-spin]="isDieRolling(i)" [class.die-pop]="rollCount > 0 && !isDieRolling(i)"
+              [style.animation-delay.ms]="isDieRolling(i) ? i * staggerDelay : 0"
+              [disabled]="rolling" [matTooltip]="'dice_roll.remove_dice' | translate" [attr.aria-label]="'dice_roll.remove_dice' | translate"
+              (click)="removeDice(i)">
+              @for (s of r.symbols; track $index) {
+                <img class="h-[25px] die-symbol" src="{{ 'assets/icons/' + s + '.png' }}" />
               }
-            </div>
+            </button>
           </div>
         }
       </div>
@@ -87,7 +89,7 @@
         @for (d of defaultDices; track d.id) {
           <button class="m-2" matMiniFab aria-label="Add a dice"
             [matBadge]="getDiceNumberById(d.id)" [matBadgeHidden]="getDiceNumberById(d.id) < 1"
-            [ngClass]="d.color" (click)="addDice(d)">
+            [ngClass]="d.color" [disabled]="rolling" (click)="addDice(d)">
             <img class="w-[26px]" src="{{ 'assets/icons/' + d.defaultSymbol + '.png' }}" />
           </button>
         }
@@ -96,7 +98,7 @@
         <button (click)="closeDialog()" class="w-full mx-2" matButton="filled">
           {{ 'dice_roll.back' | translate }}
         </button>
-        <button (click)="rollDices()" class="w-full mx-2" matButton="filled" color="primary">
+        <button (click)="rollDices()" class="w-full mx-2" matButton="filled" color="primary" [disabled]="rolling || !dices.length">
           {{ 'dice_roll.roll' | translate }}
         </button>
       </div>

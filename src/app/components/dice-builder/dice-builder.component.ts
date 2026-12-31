@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { read, utils, writeFile } from 'xlsx';
 import { IDice } from '../../interfaces';
 import { MatExpansionModule } from '@angular/material/expansion';
 
@@ -73,7 +72,8 @@ export class DiceBuilderComponent implements OnInit {
     const fileName = file.name?.split('.')?.shift();
     this.fileName.setValue(fileName);
     const reader = new FileReader();
-    reader.onload = (e: any) => {
+    reader.onload = async (e: any) => {
+      const { read, utils } = await import('xlsx');
       const wb = read(e.target.result);
       const sheets = wb.SheetNames;
 
@@ -97,7 +97,8 @@ export class DiceBuilderComponent implements OnInit {
     reader.readAsArrayBuffer(file);
   }
 
-  onExportClicked(): void {
+  async onExportClicked(): Promise<void> {
+    const { utils, writeFile } = await import('xlsx');
     const headings = [[
       'name',
       'color',

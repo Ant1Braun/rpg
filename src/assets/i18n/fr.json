@@ -40,6 +40,7 @@
     "dice_roll": {
         "results": "Résultats",
         "add_dice": "Ajouter des dés",
+        "remove_dice": "Retirer ce dé",
         "roll": "Lancer !",
         "back": "Retour",
         "advantage": "Avantage",

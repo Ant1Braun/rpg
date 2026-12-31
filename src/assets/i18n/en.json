@@ -41,6 +41,7 @@
     "dice_roll": {
         "results": "Results",
         "add_dice": "Add dice",
+        "remove_dice": "Remove this dice",
         "roll": "Roll!",
         "back": "Back",
         "advantage": "Advantage",
