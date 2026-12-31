@@ -4,6 +4,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { Subject, first, take, takeUntil } from 'rxjs';
 import { ICharacteristic, IDice, ISkill } from '../../interfaces';
 import { DiceRollComponent } from '../dice-roll/dice-roll.component';
+import { DieIconComponent } from '../dice-roll/die-icon.component';
 import { defaultSkills } from './constants';
 import { ECharacteristic, EControlName } from '../../enums';
 import { GreenDice, YellowDice } from '../dice-roll/constants';
@@ -18,6 +19,7 @@ import { MatSelect, MatSelectModule } from '@angular/material/select';
 import { MatInputModule } from '@angular/material/input';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatButtonModule } from '@angular/material/button';
+import { MatTooltip } from '@angular/material/tooltip';
 
 @Component({
     selector: 'app-skill-builder',
@@ -35,7 +37,9 @@ import { MatButtonModule } from '@angular/material/button';
       FormsModule,
       MatSelectModule,
       MatSlideToggleModule,
-      MatButtonModule
+      MatButtonModule,
+      MatTooltip,
+      DieIconComponent
     ]
 })
 export class SkillBuilderComponent implements OnInit, OnDestroy {
@@ -54,6 +58,8 @@ export class SkillBuilderComponent implements OnInit, OnDestroy {
   readonly maxCharacteristicLevel = 5;
   readonly minCharacteristicLevel = 1
   readonly characteristics = Object.values(ECharacteristic);
+  readonly greenDice = GreenDice;
+  readonly yellowDice = YellowDice;
 
   private unsaved = false;
   private destroyed$ = new Subject<void>();

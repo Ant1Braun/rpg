@@ -23,6 +23,7 @@
             "characteristic": "Caractéristique"
         },
         "add_new_skill": "Ajouter une nouvelle compétence",
+        "roll": "Lancer les dés",
         "show_characteristics": "Montrer les caractéristiques",
         "import": "Importer",
         "export": "Exporter"

@@ -24,6 +24,7 @@
             "characteristic": "Characteristic"
         },
         "add_new_skill": "Add a new skill",
+        "roll": "Roll the dice",
         "show_characteristics": "Show characteristics",
         "import": "Import",
         "export": "Export"

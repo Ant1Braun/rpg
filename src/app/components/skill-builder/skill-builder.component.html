@@ -35,7 +35,7 @@
     @for (skillGroup of skillGroups; track i; let i = $index; let first = $first) {
       <div class="flex py-2" [ngClass]="{ 'mt-4': first }"
         [formGroup]="skillGroup">
-        <mat-accordion class="w-90/100">
+        <mat-accordion class="grow min-w-0">
           @if (getSkillNameCtrl(skillGroup); as nameCtrl) {
             <mat-expansion-panel hideToggle>
               <mat-expansion-panel-header>
@@ -90,9 +90,12 @@
               </mat-expansion-panel>
             }
           </mat-accordion>
-          <button mat-mini-fab class="ml-2 mb-1 bg-zinc-700!" aria-label="Roll dices"
+          <button type="button" class="group relative shrink-0 self-start size-12 ml-2 rounded-lg bg-zinc-800 border border-zinc-500 cursor-pointer transition-colors hover:bg-purple-900 hover:border-purple-400"
+            [matTooltip]="'skill_builder.roll' | translate"
+            [attr.aria-label]="('skill_builder.roll' | translate) + ' - ' + getSkillNameCtrl(skillGroup).value"
             (click)="onRollDicesClicked(skillGroup)">
-            <img class="pt-1 w-[26px]" src="assets/icons/dice.png" />
+            <app-die-icon class="absolute left-0.5 top-0.5 size-7 transition-transform motion-safe:group-hover:-rotate-12" [die]="greenDice" />
+            <app-die-icon class="absolute right-0.5 bottom-0.5 size-7 transition-transform motion-safe:group-hover:rotate-12" [die]="yellowDice" />
           </button>
         </div>
       }
