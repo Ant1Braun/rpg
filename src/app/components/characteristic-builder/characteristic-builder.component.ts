@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, Inject } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { FormGroup } from '@angular/forms';
+import { FieldTree } from '@angular/forms/signals';
 import { TranslatePipe } from '@ngx-translate/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
-import { EControlName } from '../../enums';
+import { ICharacteristic } from '../../interfaces';
 import { getCharacteristicStyle } from './constants';
 
 @Component({
@@ -25,16 +25,12 @@ export class CharacteristicBuilderComponent {
     @Inject(MAT_DIALOG_DATA) public data: {
       max: number,
       min: number,
-      groups: FormGroup[],
+      characteristics: FieldTree<ICharacteristic[]>,
     },
     private dialogRef: MatDialogRef<CharacteristicBuilderComponent>
   ) {
     this.dialogRef.disableClose = true;
     this.levels = Array.from({ length: data.max - data.min + 1 }, (_, i) => data.min + i);
-  }
-
-  setLevel(group: FormGroup, level: number): void {
-    group.get(EControlName.LEVEL)?.setValue(level);
   }
 
   closeDialog(): void {
